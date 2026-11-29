@@ -61,11 +61,12 @@ class UserProfileSerializer(serializers.ModelSerializer):
     instagram_url = serializers.SerializerMethodField()
     snapchat_url = serializers.SerializerMethodField()
     linkedin_url = serializers.SerializerMethodField()
+    name_color = serializers.SerializerMethodField()
     
     class Meta:
         model = UserProfile
         fields = [
-            'id', 'bio', 'points', 'is_moderator', 'created_at', 'updated_at',
+            'id', 'bio', 'points', 'name_color', 'is_moderator', 'created_at', 'updated_at',
             'background_hue', 'profile_picture',
             'grade_level', 'allow_schedule_comparison',
             'stats', 'courses', 'recent_posts',
@@ -78,6 +79,10 @@ class UserProfileSerializer(serializers.ModelSerializer):
     def get_profile_picture(self, obj):
         """Return profile picture URL"""
         return safe_file_url(obj.profile_picture)
+
+    def get_name_color(self, obj):
+        from forum.services.bits_services import name_color_hex
+        return name_color_hex(obj)
     
     def _should_hide_schedule(self, obj):
         """Check if schedule fields should be hidden based on privacy settings"""

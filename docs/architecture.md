@@ -188,7 +188,13 @@ path, including Django admin, scripts, and cascading deletes:
 
 - every user has a profile;
 - inactive users lose API tokens;
-- files referenced by deleted posts, solutions, and comments are cleaned up.
+- files referenced by deleted posts, solutions, and comments are cleaned up;
+- bits earned from deleted posts, solutions, and comments are reversed.
+
+Bits are earned only through `forum/services/bits_services.py`, which holds
+every rate, cap, and shop color. Content services call its `award_*` functions
+after a successful create; each award has a unique key so retries never pay
+twice.
 
 Feature rules such as notifications, mentions, voting, and feed activity belong
 in service functions. `ForumConfig.ready()` only registers the lifecycle

@@ -26,6 +26,7 @@ from forum.services.post_services import (
 )
 from forum.services.poll_services import cast_poll_vote, remove_poll_vote
 from forum.services.legacy_app_update import get_legacy_app_update_post
+from forum.services.bits_services import record_post_view
 from forum.serializers import (
     PostListSerializer,
     PostDetailSerializer,
@@ -158,6 +159,7 @@ def post_detail_api(request, post_id):
         serializer = PostDetailSerializer(post, context={'request': request})
         post.views += 1
         post.save()
+        record_post_view(post, request.user)
         return Response(serializer.data)
     except Exception as e:
         return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

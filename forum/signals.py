@@ -12,6 +12,7 @@ from django.dispatch import receiver
 from rest_framework.authtoken.models import Token
 
 from .models import Comment, Post, Solution, User, UserProfile
+from .services.bits_services import reverse_awards_for
 
 logger = logging.getLogger(__name__)
 
@@ -73,3 +74,18 @@ def delete_solution_files(sender, instance, **kwargs):
 @receiver(pre_delete, sender=Comment)
 def delete_comment_files(sender, instance, **kwargs):
     _delete_content_files(instance)
+
+
+@receiver(pre_delete, sender=Post)
+def reverse_post_bits(sender, instance, **kwargs):
+    reverse_awards_for(post=instance)
+
+
+@receiver(pre_delete, sender=Solution)
+def reverse_solution_bits(sender, instance, **kwargs):
+    reverse_awards_for(solution=instance)
+
+
+@receiver(pre_delete, sender=Comment)
+def reverse_comment_bits(sender, instance, **kwargs):
+    reverse_awards_for(comment=instance)

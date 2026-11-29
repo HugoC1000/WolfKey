@@ -1,4 +1,3 @@
-import json
 from django.shortcuts import render, redirect
 from forum.services.search_services import search_posts, search_users
 from forum.serializers import UserSummarySerializer
@@ -30,7 +29,7 @@ def search_results_new_page(request):
                 'school_email': getattr(request.user, 'school_email', ''),
                 'profile_picture_url': request.user.userprofile.profile_picture.url if request.user.userprofile.profile_picture else None,
             }
-            context['current_user_data'] = json.dumps(current_user_data)
+            context['current_user_data'] = current_user_data
         else:
             context['can_compare'] = False
         

@@ -13,6 +13,21 @@ from urllib.parse import urlparse
 ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/heic']
 ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.heic']
 
+NAME_MAX_LENGTH = 50
+NAME_PATTERN = re.compile(r"^[^\W\d_]+(?:[ '’.-]+[^\W\d_]+)*\.?$")
+
+
+def validate_person_name(value, label='Name'):
+    name = (value or '').strip()
+    if not name:
+        raise ValueError(f'{label} is required.')
+    if len(name) > NAME_MAX_LENGTH:
+        raise ValueError(f'{label} must be at most {NAME_MAX_LENGTH} characters.')
+    if not NAME_PATTERN.match(name):
+        raise ValueError(f'{label} can only contain letters, spaces, hyphens, apostrophes, and periods.')
+    return name
+
+
 PREVIEW_FALLBACK_KEYS = (
     'text',
     'content',

@@ -233,6 +233,13 @@ from forum.api.profile import (
     remove_help_request_api,
     update_privacy_preferences_api,
 )
+from forum.api.bits import (
+    bits_shop_api,
+    bits_leaderboard_api,
+    purchase_name_color_api,
+    equip_name_color_api,
+)
+from forum.views.bits_views import bits_page, purchase_name_color, equip_name_color
 from forum.api.schedule_import import apply_schedule_import, preview_schedule_import
 from forum.api.community import (
     community_accounts_api,
@@ -318,6 +325,15 @@ urlpatterns = [
     path('my-profile/', my_profile, name='my_profile'),
     path('profile/<str:username>/', profile_view, name='profile'),
     path('update-courses/', update_courses, name='update_courses'),
+
+    # Bits URLs
+    path('bits/', bits_page, name='bits'),
+    path('bits/colors/equip/', equip_name_color, name='equip_name_color'),
+    path('bits/colors/<str:color_key>/purchase/', purchase_name_color, name='purchase_name_color'),
+    path('api/bits/', bits_shop_api, name='api_bits_shop'),
+    path('api/bits/leaderboard/', bits_leaderboard_api, name='api_bits_leaderboard'),
+    path('api/bits/colors/equip/', equip_name_color_api, name='api_equip_name_color'),
+    path('api/bits/colors/<str:color_key>/purchase/', purchase_name_color_api, name='api_purchase_name_color'),
     
     # Course management URLs
     path('courses/experience/add/', add_experience, name='add_experience'),

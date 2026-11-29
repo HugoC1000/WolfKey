@@ -184,6 +184,7 @@ class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     bio = models.TextField(max_length=500, blank=True)
     points = models.IntegerField(default=0)
+    name_color = models.CharField(max_length=20, blank=True, default='')
     is_moderator = models.BooleanField(default=False)
     # Grade level for the user (e.g., 9, 10, 11, 12). Nullable for staff or unknown.
     grade_level = models.IntegerField(null=True, blank=True, help_text="User's current grade level (e.g., 11)")
