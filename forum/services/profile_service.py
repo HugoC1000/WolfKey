@@ -8,7 +8,7 @@ from django.db.models.functions import Coalesce
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from forum.models import Course, Post, Solution, User, UserCourseExperience, UserCourseHelp, UserProfile
-from forum.services.utils import detect_bad_words
+from forum.services.utils import detect_bad_words, validate_person_name
 from forum.services.post_list_service import prepare_posts
 from forum.services.legacy_app_update import without_legacy_app_update_post
 from forum.serializers.user import USER_SCHEDULE_BLOCKS
@@ -138,7 +138,7 @@ def get_profile_context(viewing_user, profile_user, profile_data):
         context['community_lunches'] = get_owned_community_lunches(profile_user)['lunches']
     
     context['can_compare'] = profile_data['can_compare']
-    context['initial_users'] = json.dumps(profile_data['initial_users'])
+    context['initial_users'] = profile_data['initial_users']
 
     return context
 
@@ -167,6 +167,12 @@ def update_profile_info(user, profile_user, data):
             return service_error('Background hue must be a number from 0 to 360.')
         if not 0 <= data['background_hue'] <= 360:
             return service_error('Background hue must be a number from 0 to 360.')
+    for field, label in (('first_name', 'First name'), ('last_name', 'Last name')):
+        if field in data and data[field] != getattr(user, field):
+            try:
+                data[field] = validate_person_name(data[field], label)
+            except ValueError as error:
+                return service_error(error)
     try:
         user.first_name = data.get('first_name', user.first_name)
         user.last_name = data.get('last_name', user.last_name)

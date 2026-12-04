@@ -249,6 +249,19 @@ class CustomUserCreationForm(UserCreationForm):
             raise forms.ValidationError("This school email is already registered")
         return email
     
+    def clean_first_name(self):
+        return self._clean_name('first_name', 'First name')
+
+    def clean_last_name(self):
+        return self._clean_name('last_name', 'Last name')
+
+    def _clean_name(self, field, label):
+        from forum.services.utils import validate_person_name
+        try:
+            return validate_person_name(self.cleaned_data.get(field), label)
+        except ValueError as error:
+            raise forms.ValidationError(str(error))
+
     def clean_user_type(self):
         user_type = self.cleaned_data.get('user_type')
         if not user_type or user_type == '':

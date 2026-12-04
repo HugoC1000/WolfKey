@@ -36,7 +36,7 @@
                             <h5 class="card-title mb-1">{{ user.get_full_name }}</h5>
                             <p class="card-text text-muted mb-2">{{ user.userprofile.bio|default:"No bio available." }}</p>
                             <p class="card-text mb-2">
-                                <strong>Points:</strong> {{ user.userprofile.points }}
+                                <strong>Bits:</strong> {{ user.userprofile.points }}
                                 <span class="ms-3"><strong>Role:</strong> {% if user.userprofile.is_moderator %}Moderator{% else %}User{% endif %}</span>
                             </p>
                             <div class="d-flex gap-2">
@@ -77,9 +77,10 @@
 {% block scripts %}
 <!-- Compare Schedules Button Handler -->
 {% if can_compare %}
+{{ current_user_data|json_script:"current-user-data" }}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        const currentUserData = {{ current_user_data|safe }};
+        const currentUserData = JSON.parse(document.getElementById('current-user-data').textContent);
         
         // Handle compare schedule button clicks
         document.querySelectorAll('.compare-schedule-btn').forEach(button => {

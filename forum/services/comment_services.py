@@ -3,6 +3,7 @@ from django.db import transaction
 from forum.services.notification_services import send_comment_notifications_service
 from forum.services.mention_service import update_mentions
 from forum.services.post_services import _check_teacher_visibility, record_post_activity
+from forum.services.bits_services import award_comment_created
 from forum.services.utils import detect_bad_words
 from forum.services.content_format import set_content_representations
 from forum.services.results import service_error
@@ -55,6 +56,7 @@ def create_comment_service(user, solution_id, data):
         
         send_comment_notifications_service(comment, solution, parent_comment)
         record_interaction(user)
+        award_comment_created(comment)
         return {'id': comment.id, 'message': 'Comment created successfully'}
     return service_error('Invalid comment data.')
 

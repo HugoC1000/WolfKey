@@ -4,6 +4,7 @@ from forum.services.notification_services import send_solution_notification_serv
 from forum.services.mention_service import update_mentions
 from forum.services.content_format import set_content_representations
 from forum.services.post_services import _check_teacher_visibility, record_post_activity
+from forum.services.bits_services import award_solution_created, update_accepted_solution_award
 from forum.services.results import service_error
 from forum.services.analytics_service import record_interaction
 from django.db.models import F
@@ -58,6 +59,8 @@ def create_solution_service(user, post_id, data):
             send_solution_notification_service(solution)
 
         record_interaction(user)
+        award_solution_created(solution)
+
         return {
             'id': solution.id,
             'message': 'Solution submitted successfully'
@@ -178,6 +181,7 @@ def accept_solution_service(user, solution_id):
             post.accepted_solution = None
             post.solved = False
             post.save()
+            update_accepted_solution_award(post, solution, None)
             return {
                 'success': True,
                 'message': 'Solution unmarked as accepted',
@@ -187,10 +191,12 @@ def accept_solution_service(user, solution_id):
             }
         else:
             # Accept the new solution
-            previous_solution_id = post.accepted_solution.id if post.accepted_solution else None
+            previous_solution = post.accepted_solution
+            previous_solution_id = previous_solution.id if previous_solution else None
             post.accepted_solution = solution
             post.solved = True
             post.save()
+            update_accepted_solution_award(post, previous_solution, solution)
             return {
                 'success': True,
                 'message': 'Solution marked as accepted',
