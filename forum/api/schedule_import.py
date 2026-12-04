@@ -5,10 +5,11 @@ from io import BytesIO
 
 from PIL import Image, UnidentifiedImageError
 from django.conf import settings
+from django.views.decorators.csrf import csrf_protect
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
@@ -72,6 +73,20 @@ def _validated_source(request):
 @permission_classes([IsAuthenticated])
 @throttle_classes([ScheduleImportRateThrottle])
 def preview_schedule_import(request):
+    return _preview_schedule_import(request)
+
+
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@throttle_classes([ScheduleImportRateThrottle])
+@csrf_protect
+def preview_signup_schedule_import(request):
+    """Preview only; anonymous requests are CSRF protected and throttled by IP."""
+    return _preview_schedule_import(request)
+
+
+def _preview_schedule_import(request):
     try:
         source = _validated_source(request)
         extracted = extract_schedule_with_gemini(**source)

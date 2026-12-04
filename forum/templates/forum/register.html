@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="{% static 'forum/css/register.css' %}">
 <link rel="stylesheet" href="{% static 'forum/css/asset.css' %}">
 <link rel="stylesheet" href="{% static 'forum/css/profile.css' %}">
+<link rel="stylesheet" href="{% static 'forum/css/schedule-import-profile.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -23,14 +24,10 @@
         </div>
         <div class="step-item">
             <div class="step-circle" data-step="2">3</div>
-            <div class="step-label">Course Experience</div>
-        </div>
-        <div class="step-item">
-            <div class="step-circle" data-step="3">4</div>
             <div class="step-label">Schedule</div>
         </div>
         <div class="step-item">
-            <div class="step-circle" data-step="4">5</div>
+            <div class="step-circle" data-step="3">4</div>
             <div class="step-label">Complete</div>
         </div>
     </div>
@@ -163,48 +160,8 @@
                 </div>
             </div>
 
-            <!-- Step 2: Course Experience -->
+            <!-- Step 2: Schedule & Preferences -->
             <div class="form-step" data-step="2">
-                <div class="user-icon">
-                    <div class="icon">
-                        <i class="fas fa-graduation-cap"></i>
-                    </div>
-                </div>
-                <div class="heading-section">
-                    <h3>Course Experience</h3>
-                </div>
-
-                <h6 class="mb-0 text-warning"><i class="fas fa-hand-paper"></i> Courses You'd Like Help With</h6>
-                <div class="card-body">
-                    <p class="small text-muted">Select at least 3 courses where you'd appreciate help</p>
-                    <div id="helpCoursesSelector"></div>
-                    <input type="hidden" name="help_courses" id="help_courses_input">
-                    <div class="mt-2">
-                        <small id="helpCoursesCount" class="text-muted">0 courses selected (minimum 3)</small>
-                    </div>
-
-                </div>
-            
-                <h6 class="mb-0 text-success"><i class="fas fa-star"></i> Courses You're Proficient In</h6>
-                <div class="card-body">
-                    <p class="small text-muted">Select at least 3 courses where you excel and could help others</p>
-                    <div id="experienceCoursesSelector"></div>
-                    <input type="hidden" name="experience_courses" id="experience_courses_input">
-                    <div class="mt-2">
-                        <small id="experienceCoursesCount" class="text-muted">0 courses selected (minimum 3)</small>
-                    </div>
-                </div>
-
-                <div class="d-flex justify-content-between mt-4">
-                    <button type="button" class="btn btn-outline-secondary" id="prevBtn2">
-                        <i class="fas fa-arrow-left"></i> Previous
-                    </button>
-                    <button type="button" class="btn btn-primary" id="nextBtn2Continue" disabled>Continue <i class="fas fa-arrow-right"></i></button>
-                </div>
-            </div>
-
-            <!-- Step 3: Schedule & Preferences -->
-            <div class="form-step" data-step="3">
                 <div class="user-icon">
                     <div class="icon">
                         <i class="fas fa-calendar-alt"></i>
@@ -218,9 +175,15 @@
                 <!-- Schedule content -->
                 <div id="scheduleContent">
                     <h6 class="mb-3"><i class="fas fa-calendar"></i> Course Schedule</h6>
-                    <form id="scheduleForm">
-                        {% include 'forum/partials/schedule_block.html' %}
-                    </form>
+                    <button type="button" id="profile-schedule-import-toggle" class="btn btn-outline-primary mb-3"
+                            aria-expanded="false" aria-controls="profile-schedule-import-card">
+                        <i class="bi bi-stars" aria-hidden="true"></i> Import schedule with AI
+                    </button>
+                    {% url 'api_signup_schedule_import_preview' as signup_import_url %}
+                    {% include 'forum/partials/schedule_import_card.html' with import_preview_url=signup_import_url import_completion_label='Continue' %}
+                    <div id="blockCoursesForm">
+                        {% include 'forum/partials/schedule_block.html' with hide_course_experience=True %}
+                    </div>
                 </div>
 
                 <!-- Privacy Preferences -->
@@ -236,17 +199,17 @@
                 </div>
 
                 <div class="d-flex justify-content-between mt-4" id="scheduleNavigation">
-                    <button type="button" class="btn btn-outline-secondary" id="prevBtn3">
+                    <button type="button" class="btn btn-outline-secondary" id="prevBtn2">
                         <i class="fas fa-arrow-left"></i> Previous
                     </button>
-                    <button type="button" class="btn btn-primary" id="nextBtn3">
+                    <button type="button" class="btn btn-primary" id="nextBtn2">
                         Continue <i class="fas fa-arrow-right"></i>
                     </button>
                 </div>
             </div>
 
             <!-- Final Step: Completion -->
-            <div class="form-step" data-step="4">
+            <div class="form-step" data-step="3">
                 <div class="text-center py-5">
                     <div class="user-icon">
                         <div class="icon" style="background: linear-gradient(135deg, #28a745, #20c997); color: white;">
@@ -278,9 +241,8 @@
         const stepLabels = document.querySelectorAll('.step-label');
         
         let currentStep = 0;
-        let courseSelectors = {};
-        let currentHelpCourses = [];
-        let currentExperienceCourses = [];
+        const courseSelectors = {};
+        window.courseSelectors = courseSelectors;
 
         // Prefill grade if server provided a saved value
         const savedGradeLevel = '{{ saved_grade_level|default:"" }}';
@@ -345,6 +307,7 @@
             // Add 1 to currentStep for display purposes (0 -> 1, 1 -> 2, etc.)
             const stepNumber = currentStep + 1;
             progressContainer.setAttribute('data-progress', stepNumber);
+            progressContainer.style.setProperty('--progress-width', `${80 * currentStep / (steps.length - 1)}%`);
             
             stepCircles.forEach((circle, index) => {
                 if (index <= currentStep) {
@@ -413,43 +376,7 @@
             return true;
         }
 
-        // ===============================================
-        // COURSE SELECTOR FUNCTIONS (STEP 2)
-        // ===============================================
-        
-        // Initialize course selectors for step 2 (help and experience)
-        function initializeCourseSelectors() {
-            console.log("Intializing course selectors");
-            
-            // Load saved selections if available
-            const savedHelpCoursesStr = '{{ selected_help_courses|default:"[]"|safe|escapejs }}';
-            const savedExperienceCoursesStr = '{{ selected_experience_courses|default:"[]"|safe|escapejs }}';
-            const savedHelpCourses = savedHelpCoursesStr ? JSON.parse(savedHelpCoursesStr) : [];
-            const savedExperienceCourses = savedExperienceCoursesStr ? JSON.parse(savedExperienceCoursesStr) : [];
-            
-            // Use current selections if available, otherwise use saved selections from server
-            const helpCoursesToUse = currentHelpCourses.length > 0 ? currentHelpCourses : savedHelpCourses;
-            const experienceCoursesToUse = currentExperienceCourses.length > 0 ? currentExperienceCourses : savedExperienceCourses;
-            
-            courseSelectors.help = new CourseSelector({
-                containerId: 'helpCoursesSelector',
-                initialSelection: helpCoursesToUse,
-                formName: "onboardingForm",
-                onSelectionChange: updateCourseValidation
-            });
-
-            courseSelectors.experience = new CourseSelector({
-                containerId: 'experienceCoursesSelector',
-                initialSelection: experienceCoursesToUse,
-                formName: "onboardingForm",
-                onSelectionChange: updateCourseValidation
-            });
-            
-            // Initial validation check
-            updateCourseValidation();
-        }
-
-        // Initialize schedule block course selectors for step 3
+        // Initialize schedule block course selectors for step 2
         function initializeScheduleSelectors() {
             console.log('Initializing schedule selectors');
             const savedScheduleDataStr = '{{ saved_schedule_data|default:"{}"|safe|escapejs }}';
@@ -484,85 +411,11 @@
                     initialSelection: initialSelection,
                     formName: "onboardingForm",
                     maxCourses: 1,
-                    block: block
+                    block: block,
+                    onSelectionChange: (courses) => window.handleImportedScheduleSelection?.(block, courses)
                 });
             });
         }
-
-        // Update course selection validation
-        function updateCourseValidation() {
-            const helpCount = courseSelectors.help ? courseSelectors.help.getSelectedCourses().length : 0;
-            const experienceCount = courseSelectors.experience ? courseSelectors.experience.getSelectedCourses().length : 0;
-            
-            // Update counters
-            const helpCountElement = document.getElementById('helpCoursesCount');
-            const experienceCountElement = document.getElementById('experienceCoursesCount');
-            const nextBtn2Continue = document.getElementById('nextBtn2Continue');
-            
-            if (helpCountElement) {
-                helpCountElement.textContent = `${helpCount} courses selected (minimum 3)`;
-                helpCountElement.className = helpCount >= 3 ? 'text-success' : 'text-muted';
-            }
-            
-            if (experienceCountElement) {
-                experienceCountElement.textContent = `${experienceCount} courses selected (minimum 3)`;
-                experienceCountElement.className = experienceCount >= 3 ? 'text-success' : 'text-muted';
-            }
-            
-            // Enable/disable next button based on requirements
-            if (nextBtn2Continue) {
-                const isValid = helpCount >= 3 && experienceCount >= 3;
-                nextBtn2Continue.disabled = !isValid;
-                
-                if (isValid) {
-                    nextBtn2Continue.classList.remove('btn-secondary');
-                    nextBtn2Continue.classList.add('btn-primary');
-                    nextBtn2Continue.innerHTML = 'Continue <i class="fas fa-arrow-right"></i>';
-                } else {
-                    nextBtn2Continue.classList.remove('btn-primary');
-                    nextBtn2Continue.classList.add('btn-secondary');
-                    const helpNeeded = Math.max(0, 3 - helpCount);
-                    const expNeeded = Math.max(0, 3 - experienceCount);
-                    if (helpNeeded > 0 && expNeeded > 0) {
-                        nextBtn2Continue.innerHTML = `Select ${helpNeeded} more help courses and ${expNeeded} more experience courses`;
-                    } else if (helpNeeded > 0) {
-                        nextBtn2Continue.innerHTML = `Select ${helpNeeded} more help courses`;
-                    } else if (expNeeded > 0) {
-                        nextBtn2Continue.innerHTML = `Select ${expNeeded} more experience courses`;
-                    }
-                }
-            }
-        }
-
-        // Save current course selections from step 3
-        function saveCourseSelections() {
-            if (courseSelectors.help && courseSelectors.help.getSelectedCourses) {
-                currentHelpCourses = courseSelectors.help.getSelectedCourses();
-            }
-            if (courseSelectors.experience && courseSelectors.experience.getSelectedCourses) {
-                currentExperienceCourses = courseSelectors.experience.getSelectedCourses();
-            }
-            console.log('Saved course selections:', {
-                help: currentHelpCourses,
-                experience: currentExperienceCourses
-            });
-        }
-
-        // ===============================================
-        // SCHEDULE FUNCTIONS (REMOVED - No longer needed)
-        // ===============================================
-        
-        // Block buttons update function (similar to profile.html)
-        window.updateBlockButtons = function(blockId, course, experiencedCourses, helpNeededCourses) {
-            const buttonsContainer = document.getElementById(`${blockId}_buttons`);
-            if (!buttonsContainer) return;
-            
-            if (course) {
-                buttonsContainer.style.display = 'flex';
-            } else {
-                buttonsContainer.style.display = 'none';
-            }
-        };
 
         // ===============================================
         // NAVIGATION EVENT HANDLERS
@@ -606,48 +459,11 @@
             });
         }
 
-        // Step 2 -> Step 3 (Schedule)
-        if (document.getElementById('nextBtn2Continue')) {
-            document.getElementById('nextBtn2Continue').addEventListener('click', function() {
-                // Validate course selections
-                const helpCount = courseSelectors.help ? courseSelectors.help.getSelectedCourses().length : 0;
-                const experienceCount = courseSelectors.experience ? courseSelectors.experience.getSelectedCourses().length : 0;
-                
-                if (helpCount < 3 || experienceCount < 3) {
-                    alert(`Please select at least 3 courses for each category. Currently: ${helpCount} help courses and ${experienceCount} experience courses selected.`);
-                    return;
-                }
-                
-                // Save current course selections before leaving step 2
-                saveCourseSelections();
-                
-                // Initialize schedule selectors if not already done
-                if (!courseSelectors.block_1A) {
-                    initializeScheduleSelectors();
-                }
-                
-                // Go to schedule step
-                currentStep = 3;
-                updateSteps();
-            });
-        }
-
-        // Step 2 <- Step 3
-        if (document.getElementById('prevBtn3')) {
-            document.getElementById('prevBtn3').addEventListener('click', function() {
-                currentStep = 2;
-                updateSteps();
-            });
-        }
-
-        // Step 3 -> Step 4 (Complete)
-        if (document.getElementById('nextBtn3')) {
-            document.getElementById('nextBtn3').addEventListener('click', function() {
-                // Schedule is optional, so just proceed
-                currentStep = 4;
-                updateSteps();
-            });
-        }
+        // Schedule -> completion
+        document.getElementById('nextBtn2').addEventListener('click', function() {
+            currentStep = 3;
+            updateSteps();
+        });
 
         // Submit button handler
         const submitBtn = document.getElementById('submitBtn');
@@ -660,17 +476,6 @@
                 this.disabled = true;
                 
                 try {
-                    // Collect help and experience courses
-                    if (courseSelectors.help && courseSelectors.help.getSelectedCourses) {
-                        const helpCourses = courseSelectors.help.getSelectedCourses().map(course => course.id).join(',');
-                        document.getElementById('help_courses_input').value = helpCourses;
-                    }
-                    
-                    if (courseSelectors.experience && courseSelectors.experience.getSelectedCourses) {
-                        const experienceCourses = courseSelectors.experience.getSelectedCourses().map(course => course.id).join(',');
-                        document.getElementById('experience_courses_input').value = experienceCourses;
-                    }
-                    
                     // Collect all schedule data
                     const blocks = ['1A', '1B', '1D', '1E', '2A', '2B', '2C', '2D', '2E'];
                     blocks.forEach(block => {
@@ -706,10 +511,11 @@
             console.error('Submit button not found!');
         }
 
-        // Initialize course selectors for step 2 on page load
-        initializeCourseSelectors();
+        // Initialize schedule selectors once so imports and back navigation retain edits
+        initializeScheduleSelectors();
         
         updateSteps();
     });
 </script>
+<script type="module" src="{% static 'forum/js/schedule-import-profile.js' %}"></script>
 {% endblock %}
