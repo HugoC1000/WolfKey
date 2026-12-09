@@ -1,12 +1,15 @@
 {% extends 'forum/base.html' %}
-{% load static %}
+{% load static l10n %}
 
 {% block head %}
+<link rel="stylesheet" href="{% static 'forum/css/post-card.css' %}">
 <link rel="stylesheet" href="{% static 'forum/css/bits.css' %}">
+<script defer src="{% static 'forum/js/bits.js' %}"></script>
 {% endblock %}
 
 {% block content %}
-<div class="container mt-4 bits-page">
+<div class="container mt-4 bits-page" data-user-id="{{ user.pk|unlocalize }}"
+     data-balance="{{ shop.balance|unlocalize }}" data-active-color="{{ shop.active_color|default:'' }}">
     <div class="card mb-4">
         <div class="card-body d-flex align-items-center gap-3">
             <img src="{% static 'forum/images/bits.png' %}" alt="" class="bits-icon-lg">
@@ -15,7 +18,7 @@
                 <p class="mb-0 text-muted">Earn bits by helping others, then spend them on a name color.</p>
             </div>
             <div class="ms-auto text-end">
-                <div class="bits-balance">{{ shop.balance }}</div>
+                <div class="bits-balance">{{ shop.balance }}<span class="bits-delta" aria-hidden="true"></span></div>
                 <div class="text-muted small">your bits</div>
             </div>
         </div>
@@ -38,7 +41,7 @@
                     <div class="bits-color-grid">
                         {% for color in shop.colors %}
                         <div class="bits-color{% if color.active %} is-active{% endif %}">
-                            <span class="bits-swatch" style="background-color: {{ color.hex }};"></span>
+                            <span class="bits-swatch" style="color: {{ color.hex }};"></span>
                             <div class="fw-semibold" style="color: {{ color.hex }};">{{ user.get_full_name }}</div>
                             <div class="small text-muted mb-2">{{ color.label }}</div>
                             {% if color.active %}
@@ -88,7 +91,11 @@
                     {% for row in leaderboard %}
                     <li class="list-group-item d-flex align-items-center gap-2{% if row.user == user %} bits-me{% endif %}">
                         <span class="bits-rank">{{ row.rank }}</span>
-                        {% if row.user.userprofile.profile_picture %}<img src="{{ row.user.userprofile.profile_picture.url }}" alt="" class="bits-avatar">{% endif %}
+                        {% if row.user.userprofile.profile_picture %}
+                        <img src="{{ row.user.userprofile.profile_picture.url }}" alt="" class="bits-avatar">
+                        {% else %}
+                        <img src="{{ MEDIA_URL }}profile_pictures/default.png" alt="" class="bits-avatar">
+                        {% endif %}
                         <a href="{% url 'profile' row.user.username %}" class="text-decoration-none fw-semibold text-truncate"{% if row.name_color %} style="color: {{ row.name_color }};"{% endif %}>{{ row.user.get_full_name }}</a>
                         <span class="ms-auto text-nowrap">{{ row.bits }} <img src="{% static 'forum/images/bits.png' %}" alt="bits" class="bits-icon-sm"></span>
                     </li>

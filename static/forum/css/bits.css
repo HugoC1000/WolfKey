@@ -10,6 +10,7 @@
 }
 
 .bits-balance {
+    position: relative;
     font-size: 2rem;
     font-weight: 700;
     line-height: 1;
@@ -41,6 +42,8 @@
 }
 
 .bits-swatch {
+    position: relative;
+    background: currentColor;
     display: inline-block;
     width: 1.5rem;
     height: 1.5rem;
@@ -55,14 +58,56 @@
     flex-shrink: 0;
 }
 
-.bits-avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    object-fit: cover;
-    flex-shrink: 0;
-}
-
 .bits-me {
     background-color: rgba(13, 110, 253, 0.06);
+}
+
+.bits-delta {
+    position: absolute;
+    right: calc(100% + 0.4rem);
+    top: 0.25rem;
+    font-size: 1rem;
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .bits-icon-lg {
+        transform-origin: center bottom;
+        animation: bits-hop 460ms ease-out 160ms;
+    }
+
+    .balance-changed .bits-delta {
+        animation: bits-float 1.1s ease-out 220ms;
+    }
+
+    .color-changed .is-active .bits-swatch {
+        animation: bits-hop 400ms ease-out 200ms;
+    }
+
+    .color-changed .is-active .bits-swatch::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: 2px solid currentColor;
+        border-radius: 50%;
+        opacity: 0;
+        animation: bits-ring 420ms ease-out 320ms;
+    }
+}
+
+@keyframes bits-hop {
+    20% { transform: scale(1.08, 0.92); }
+    50% { transform: translateY(-6px) rotate(-5deg); }
+    80% { transform: scale(1.04, 0.96); }
+}
+
+@keyframes bits-float {
+    0% { opacity: 0; transform: translateY(4px); }
+    18%, 70% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-12px); }
+}
+
+@keyframes bits-ring {
+    from { opacity: 0.8; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.9); }
 }
