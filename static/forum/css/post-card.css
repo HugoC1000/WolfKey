@@ -201,6 +201,15 @@
   line-height: 1.25rem;
 }
 
+.bits-page .bits-avatar {
+  display: block;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 35px;
+}
+
 /* Non-interactions row (top) */
 .post-noninteractions {
   display: flex;

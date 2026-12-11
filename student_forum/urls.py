@@ -233,7 +233,17 @@ from forum.api.profile import (
     remove_help_request_api,
     update_privacy_preferences_api,
 )
-from forum.api.schedule_import import apply_schedule_import, preview_schedule_import
+
+from forum.api.bits import (
+    bits_shop_api,
+    bits_leaderboard_api,
+    purchase_name_color_api,
+    equip_name_color_api,
+    purchase_wolfkey_plus_api,
+)
+from forum.views.bits_views import bits_page, purchase_name_color, equip_name_color, purchase_wolfkey_plus
+from forum.api.schedule_import import apply_schedule_import, preview_schedule_import, preview_signup_schedule_import
+
 from forum.api.community import (
     community_accounts_api,
     community_posts_api,
@@ -318,6 +328,17 @@ urlpatterns = [
     path('my-profile/', my_profile, name='my_profile'),
     path('profile/<str:username>/', profile_view, name='profile'),
     path('update-courses/', update_courses, name='update_courses'),
+
+    # Bits URLs
+    path('bits/', bits_page, name='bits'),
+    path('bits/plus/purchase/', purchase_wolfkey_plus, name='purchase_wolfkey_plus'),
+    path('bits/colors/equip/', equip_name_color, name='equip_name_color'),
+    path('bits/colors/<str:color_key>/purchase/', purchase_name_color, name='purchase_name_color'),
+    path('api/bits/', bits_shop_api, name='api_bits_shop'),
+    path('api/bits/plus/purchase/', purchase_wolfkey_plus_api, name='api_purchase_wolfkey_plus'),
+    path('api/bits/leaderboard/', bits_leaderboard_api, name='api_bits_leaderboard'),
+    path('api/bits/colors/equip/', equip_name_color_api, name='api_equip_name_color'),
+    path('api/bits/colors/<str:color_key>/purchase/', purchase_name_color_api, name='api_purchase_name_color'),
     
     # Course management URLs
     path('courses/experience/add/', add_experience, name='add_experience'),
@@ -459,6 +480,7 @@ urlpatterns = [
     path('api/profile/upload-lunch-card/', upload_lunch_card_api, name='api_upload_lunch_card'),
     path('api/profile/delete-lunch-card/', delete_lunch_card_api, name='api_delete_lunch_card'),
     path('api/profile/courses/update/', update_courses_api, name='api_update_courses'),
+    path('api/signup/schedule-import/preview/', preview_signup_schedule_import, name='api_signup_schedule_import_preview'),
     path('api/schedule-import/preview/', preview_schedule_import, name='api_schedule_import_preview'),
     path('api/schedule-import/apply/', apply_schedule_import, name='api_schedule_import_apply'),
     path('api/profile/preferences/update/', update_privacy_preferences_api, name='api_update_privacy_preferences'),

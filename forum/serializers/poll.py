@@ -8,10 +8,14 @@ class PollVoterSerializer(serializers.ModelSerializer):
     full_name = serializers.SerializerMethodField()
     profile_picture_url = serializers.SerializerMethodField()
     profile_url = serializers.SerializerMethodField()
+    is_paid_user = serializers.BooleanField(source='has_wolfkey_plus', read_only=True)
+    name_color = serializers.CharField(source='equipped_name_color', read_only=True)
+    weekly_rank_badge = serializers.CharField(read_only=True)
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'full_name', 'profile_picture_url', 'profile_url', 'is_community_account', 'is_paid_user']
+        fields = ['id', 'username', 'full_name', 'profile_picture_url', 'profile_url',
+                  'is_community_account', 'is_paid_user', 'name_color', 'weekly_rank_badge']
 
     def get_full_name(self, obj):
         return obj.get_full_name() or obj.username

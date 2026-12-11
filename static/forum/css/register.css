@@ -33,13 +33,7 @@
     width: 0%;
 }
 
-/* Progress states */
-.progress-container[data-progress="0"]::after { width: 0%; }
-.progress-container[data-progress="1"]::after { width: 20%; }
-.progress-container[data-progress="2"]::after { width: 40%; }
-.progress-container[data-progress="3"]::after { width: 60%; }
-.progress-container[data-progress="4"]::after { width: 80%; }
-.progress-container[data-progress="5"]::after { width: 100%; }
+.progress-container::after { width: var(--progress-width, 0%); }
 
 /* Step Indicators */
 .continue-btn {
@@ -502,7 +496,7 @@
     gap: 5px;
 }
 
-#nextBtn3:disabled {
+#nextBtn2:disabled {
     opacity: 0.6;
     cursor: not-allowed;
 }

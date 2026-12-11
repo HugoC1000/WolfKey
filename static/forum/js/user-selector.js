@@ -122,6 +122,7 @@ class UserSelector {
                 </div>
             </div>
         `;
+        div.querySelector('.card-title').style.color = user.name_color || '';
 
         if (!disabled) {
             div.addEventListener('click', () => this.selectUser(user));

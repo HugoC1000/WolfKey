@@ -51,8 +51,19 @@ class ScheduleCalendarTests(SimpleTestCase):
 
         self.assertIs(first_result, second_result)
         self.assertEqual(alt_day_event['summary'], 'Alt Day - Early Dismissal')
-        self.assertTrue(_events_require_ceremonial_uniform(second_result))
+        self.assertTrue(_events_require_ceremonial_uniform(second_result, target_date))
         execute.assert_called_once_with()
+
+    def test_ceremonial_notice_only_applies_on_its_start_date(self):
+        target_date = datetime.date(2026, 11, 6)
+        events = [
+            {'summary': 'Ceremonial Uniform', 'start': {'date': '2026-11-07'}},
+            {'description': 'Ceremonial Uniform', 'start': {'dateTime': '2026-11-07T06:00:00Z'}},
+        ]
+
+        self.assertFalse(_events_require_ceremonial_uniform(events[:1], target_date))
+        self.assertTrue(_events_require_ceremonial_uniform(events[1:], target_date))
+        self.assertTrue(_events_require_ceremonial_uniform(events[:1], target_date + datetime.timedelta(days=1)))
 
     @patch('forum.services.schedule_services.google_api_service.get_calendar_service')
     def test_calendar_query_uses_complete_vancouver_day_across_dst(self, get_calendar_service):
@@ -102,10 +113,14 @@ class ScheduleCalendarTests(SimpleTestCase):
         calendar.assert_called_once()
 
     @patch('forum.views.feed_views.render')
+    @patch('forum.views.feed_views.get_bits_leaderboard', return_value=[])
+    @patch('forum.views.feed_views.get_bits_rank', return_value=None)
     @patch('forum.views.feed_views.get_random_greeting', return_value='Hello')
     @patch('forum.views.feed_views.get_all_posts')
     @patch('forum.views.feed_views.datetime')
-    def test_home_uses_vancouver_date_after_november_time_change(self, view_datetime, posts, _greeting, render):
+    def test_home_uses_vancouver_date_after_november_time_change(
+        self, view_datetime, posts, _greeting, _bits_rank, _bits_leaderboard, render,
+    ):
         from forum.views.feed_views import for_you
 
         view_datetime.now.return_value = datetime.datetime(
@@ -122,3 +137,14 @@ class ScheduleCalendarTests(SimpleTestCase):
         context = render.call_args.args[2]
         self.assertEqual(context['today_iso'], '2026-11-01')
         self.assertEqual(context['tomorrow_iso'], '2026-11-02')
+        self.assertEqual(context['schedule_title'], "Tomorrow's Schedule")
+
+        for day in (6, 7):
+            with self.subTest(day=day):
+                view_datetime.now.return_value = datetime.datetime(
+                    2026, 11, day, 12, tzinfo=ZoneInfo('America/Vancouver')
+                )
+                for_you(request)
+                context = render.call_args.args[2]
+                self.assertEqual(context['tomorrow_iso'], '2026-11-09')
+                self.assertEqual(context['schedule_title'], "Monday's Schedule")

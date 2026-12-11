@@ -32,7 +32,7 @@
                         {% if post.is_anonymous and comment.author == post.author %}
                             <span>Anonymous</span>
                         {% else %}
-                            <a href="{{ comment.author.get_absolute_url }}">{{ comment.author.get_full_name }}</a>
+                            <a href="{{ comment.author.get_absolute_url }}"{% if comment.author.equipped_name_color %} style="color: {{ comment.author.equipped_name_color }};"{% endif %}>{{ comment.author.get_full_name }}</a>
                             {% include 'forum/components/verified_badge.html' with account=comment.author is_anonymous=False %}
                         {% endif %}
                         {% if comment.author == post.author and not post.is_anonymous  %}

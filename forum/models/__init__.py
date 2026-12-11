@@ -14,6 +14,7 @@ from .mention import Mention
 from .volunteer import VolunteerPinMilestone, VolunteerResource
 from .file import File
 from .analytics import AnalyticsEvent, AnalyticsCoverage
+from .bits import BitsAward, PostView, NameColorUnlock
 
 __all__ = [
     'AnalyticsEvent',
@@ -62,4 +63,8 @@ __all__ = [
     'VolunteerResource',
     # File models
     'File',
+    # Bits models
+    'BitsAward',
+    'PostView',
+    'NameColorUnlock',
 ]

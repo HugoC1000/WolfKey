@@ -3,6 +3,7 @@ from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.validators import RegexValidator
 from django.contrib.postgres.search import SearchVectorField, SearchVector
 from django.urls import reverse
+from django.utils import timezone
 import logging
 
 logger = logging.getLogger(__name__)
@@ -123,6 +124,14 @@ class User(AbstractUser):
         default=False,
         help_text="Shows the verified badge for a paid account."
     )
+    wolfkey_plus_expires_at = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def has_wolfkey_plus(self):
+        return self.is_paid_user or (
+            self.wolfkey_plus_expires_at is not None
+            and self.wolfkey_plus_expires_at > timezone.now()
+        )
     
     volunteer_coordinator = models.BooleanField(
         default=False,
@@ -136,6 +145,19 @@ class User(AbstractUser):
 
     def get_full_name(self):
         return f"{self.first_name} {self.last_name}"
+
+    @property
+    def equipped_name_color(self):
+        from forum.services.bits_services import name_color_hex
+
+        profile = getattr(self, 'userprofile', None)
+        return name_color_hex(profile) if profile is not None else None
+
+    @property
+    def weekly_rank_badge(self):
+        from forum.services.bits_services import get_weekly_rank_badge
+
+        return get_weekly_rank_badge(self.pk)
     
     def get_absolute_url(self):
         return reverse('profile', args=[str(self.username)])
@@ -184,6 +206,7 @@ class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     bio = models.TextField(max_length=500, blank=True)
     points = models.IntegerField(default=0)
+    name_color = models.CharField(max_length=20, blank=True, default='')
     is_moderator = models.BooleanField(default=False)
     # Grade level for the user (e.g., 9, 10, 11, 12). Nullable for staff or unknown.
     grade_level = models.IntegerField(null=True, blank=True, help_text="User's current grade level (e.g., 11)")

@@ -1,0 +1,131 @@
+.bits-icon-lg {
+    width: 64px;
+    height: 64px;
+}
+
+.bits-icon-sm {
+    width: 1.1em;
+    height: 1.1em;
+    vertical-align: -0.15em;
+}
+
+.bits-balance {
+    position: relative;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.bits-color-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0.75rem;
+}
+
+.bits-color {
+    border: 1px solid rgba(0, 0, 0, 0.125);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    text-align: center;
+    min-width: 0;
+}
+
+.bits-color > .fw-semibold {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bits-color.is-active {
+    border-color: #198754;
+    box-shadow: 0 0 0 1px #198754;
+}
+
+.bits-swatch {
+    position: relative;
+    background: currentColor;
+    display: inline-block;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    margin-bottom: 0.25rem;
+}
+
+.bits-rank {
+    width: 1.75rem;
+    font-weight: 600;
+    color: #6c757d;
+    flex-shrink: 0;
+}
+
+.bits-rank-guide {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem 1rem;
+}
+
+.bits-rank-guide > div {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: .5rem;
+}
+
+.bits-rank-guide img {
+    width: 2rem;
+    height: 2rem;
+    object-fit: contain;
+    grid-row: span 2;
+}
+
+.bits-rank-guide span {
+    font-weight: 600;
+}
+
+.bits-rank-guide strong {
+    color: #69737d;
+    font-size: .8rem;
+    font-weight: 400;
+}
+
+.bits-me {
+    background-color: rgba(13, 110, 253, 0.06);
+}
+
+.bits-delta {
+    position: absolute;
+    right: calc(100% + 0.4rem);
+    top: 0.25rem;
+    font-size: 1rem;
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .bits-icon-lg {
+        transform-origin: center bottom;
+        animation: bits-hop 460ms ease-out 160ms;
+    }
+
+    .balance-changed .bits-delta {
+        animation: bits-float 1.5s ease-out 1100ms;
+    }
+
+    .color-changed .is-active .bits-swatch {
+        animation: bits-hop 400ms ease-out 200ms;
+    }
+
+    .color-changed .is-active .bits-swatch::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: 2px solid currentColor;
+        border-radius: 50%;
+        opacity: 0;
+        animation: bits-ring 420ms ease-out 320ms;
+    }
+}
+
+@keyframes bits-ring {
+    from { opacity: 0.8; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.9); }
+}

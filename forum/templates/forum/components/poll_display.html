@@ -102,6 +102,7 @@
                 {% for voter in option.voters %}
                 {
                     "full_name": "{{ voter.full_name|escapejs }}",
+                    "name_color": "{{ voter.name_color|default_if_none:""|escapejs }}",
                     "profile_picture_url": "{{ voter.profile_picture_url|escapejs }}",
                     "profile_url": "{{ voter.profile_url|escapejs }}"
                 }{% if not forloop.last %},{% endif %}
@@ -210,7 +211,8 @@
             const fullName = escapeHtml(voter.full_name || 'Voter');
             const profilePictureUrl = escapeHtml(voter.profile_picture_url || '');
             const profileUrl = escapeHtml(voter.profile_url || '#');
-            return `<a href="${profileUrl}" class="voter-list-item"><img src="${profilePictureUrl}" alt="${fullName}" class="voter-list-avatar"><span>${fullName}</span></a>`;
+            const colorStyle = /^#[0-9a-f]{6}$/i.test(voter.name_color) ? ` style="color: ${voter.name_color}"` : "";
+            return `<a href="${profileUrl}" class="voter-list-item"><img src="${profilePictureUrl}" alt="${fullName}" class="voter-list-avatar"><span${colorStyle}>${fullName}</span></a>`;
         }).join('');
     }
 

@@ -20,6 +20,7 @@ class CommunityLunchSerializer(serializers.ModelSerializer):
             'id': community.id,
             'username': community.username,
             'full_name': community.get_full_name(),
+            'name_color': community.equipped_name_color,
             'profile_picture_url': safe_file_url(community.userprofile.profile_picture),
         }
 

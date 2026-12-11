@@ -169,6 +169,7 @@ class CoursePageTests(TestCase):
                         'full_name': 'Course Member',
                         'initials': 'CM',
                         'profile_picture_url': safe_file_url(self.user.userprofile.profile_picture),
+                        'name_color': None,
                     }],
                 },
                 {

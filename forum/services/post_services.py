@@ -5,6 +5,7 @@ from forum.services.utils import detect_bad_words
 from forum.services.notification_services import send_course_notifications_service, send_community_post_notifications_service
 from forum.services.mention_service import update_mentions
 from forum.services.content_format import set_content_representations
+from forum.services.bits_services import award_post_created, award_post_upvote, record_post_view
 from forum.services.results import service_error
 from forum.services.analytics_service import record_interaction
 import logging
@@ -40,6 +41,7 @@ def get_post_detail_service(user, post_id):
         return service_error(error, 404)
     Post.objects.filter(id=post_id).update(views=F('views') + 1)
     post.views += 1
+    record_post_view(post, user)
     return {'post': post}
 
 
@@ -100,6 +102,8 @@ def create_post_service(user, data):
 
         if is_community_post:
             send_community_post_notifications_service(post)
+
+        award_post_created(post)
 
         return {
             'id': post.id,
@@ -204,7 +208,8 @@ def like_post_service(user, post_id):
         like, created = PostLike.objects.get_or_create(user=user, post=post)
         if created:
             record_interaction(user)
-        
+            award_post_upvote(post, user)
+
         return {
             'success': True,
             'liked': True,
@@ -380,6 +385,8 @@ def create_poll_service(user, data):
 
         if is_community_post:
             send_community_post_notifications_service(poll)
+
+        award_post_created(poll)
 
         return {
             'id': poll.id,

@@ -65,3 +65,9 @@ def smart_timesince(value, days=30):
         s = f"{timesince(value)} ago".replace("hours", "h").replace("days", "d").replace("minutes", "m").replace("days", "d").replace("minute", "m").replace("hour", "h").replace("weeks", "wks").replace("week", "wk")
         return s
     return value.strftime("%B %d, %Y")
+
+
+@register.filter
+def name_color(profile):
+    from forum.services.bits_services import name_color_hex
+    return name_color_hex(profile) or ''

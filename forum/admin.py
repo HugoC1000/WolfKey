@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.models import Group, Permission
 from django import forms
 from django.utils.html import format_html
-from .models import Post, StandardPost, Poll, PollOption, PollVote, File, UserProfile, Solution, Course, CourseAlias, CourseTeacher, User, UserCourseExperience, UserCourseHelp, DailySchedule, FollowedPost, GradebookSnapshot, VolunteerPinMilestone, VolunteerResource, CommunityFollow, CommunityLunch, CommunitySubscription
+from .models import Post, StandardPost, Poll, PollOption, PollVote, File, UserProfile, Solution, Course, CourseAlias, CourseTeacher, User, UserCourseExperience, UserCourseHelp, DailySchedule, FollowedPost, GradebookSnapshot, VolunteerPinMilestone, VolunteerResource, CommunityFollow, CommunityLunch, CommunitySubscription, BitsAward, NameColorUnlock
 
 
 class StandardPostInline(admin.StackedInline):
@@ -94,6 +94,23 @@ admin.site.register(VolunteerPinMilestone)
 admin.site.register(VolunteerResource)
 admin.site.register(CommunityLunch)
 
+
+class BitsAwardAdmin(admin.ModelAdmin):
+    list_display = ('user', 'reason', 'amount', 'key', 'created_at', 'reversed_at')
+    list_filter = ('reason', 'reversed_at')
+    search_fields = ('key', 'user__school_email', 'user__first_name', 'user__last_name')
+    readonly_fields = ('user', 'reason', 'amount', 'key', 'post', 'solution', 'comment', 'created_at', 'reversed_at')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+admin.site.register(BitsAward, BitsAwardAdmin)
+admin.site.register(NameColorUnlock)
+
 class UserProfileInline(admin.StackedInline):
     model = UserProfile
     can_delete = False
@@ -103,7 +120,7 @@ class UserProfileInline(admin.StackedInline):
     
     fieldsets = (
         (None, {
-            'fields': ('bio', 'profile_picture', 'lunch_card_url', 'background_hue', 'points', 'is_moderator', 'expo_push_token', 'grade_level')
+            'fields': ('bio', 'profile_picture', 'lunch_card_url', 'background_hue', 'points', 'name_color', 'is_moderator', 'expo_push_token', 'grade_level')
         }),
         ('Course Blocks', {
             'fields': (
