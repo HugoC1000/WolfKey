@@ -124,9 +124,8 @@ def vote_solution_service(user, solution_id, vote_type):
             if SolutionDownvote.objects.filter(solution=solution, user=user).exists():
                 SolutionDownvote.objects.filter(solution=solution, user=user).delete()
                 solution.downvotes -= 1
-                SolutionUpvote.objects.create(solution=solution, user=user)
-                solution.upvotes += 1
-                message = 'Solution upvoted successfully'
+                vote_type = None
+                message = 'Solution vote cleared'
             elif not SolutionUpvote.objects.filter(solution=solution, user=user).exists():
                 SolutionUpvote.objects.create(solution=solution, user=user)
                 solution.upvotes += 1
@@ -137,9 +136,8 @@ def vote_solution_service(user, solution_id, vote_type):
             if SolutionUpvote.objects.filter(solution=solution, user=user).exists():
                 SolutionUpvote.objects.filter(solution=solution, user=user).delete()
                 solution.upvotes -= 1
-                SolutionDownvote.objects.create(solution=solution, user=user)
-                solution.downvotes += 1
-                message = 'Solution downvoted successfully'
+                vote_type = None
+                message = 'Solution vote cleared'
             elif not SolutionDownvote.objects.filter(solution=solution, user=user).exists():
                 SolutionDownvote.objects.create(solution=solution, user=user)
                 solution.downvotes += 1

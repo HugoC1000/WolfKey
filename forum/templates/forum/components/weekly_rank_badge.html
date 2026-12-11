@@ -2,6 +2,6 @@
 {% with tier=account.weekly_rank_badge %}
 {% if tier %}
 {% static 'forum/images/'|add:tier|add:'Rank-small.png' as badge_url %}
-<img src="{{ badge_url }}" class="verified-badge" alt="{{ tier|title }} weekly rank" title="{{ tier|title }} rank this week">
+<a href="{% url 'bits' %}" aria-label="{{ tier|title }} weekly rank — view Bits page" title="{{ tier|title }} rank this week"><img src="{{ badge_url }}" class="verified-badge" alt="{{ tier|title }} weekly rank"></a>
 {% endif %}
 {% endwith %}
