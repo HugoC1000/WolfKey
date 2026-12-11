@@ -57,7 +57,7 @@
                     {% for student in roster_block.students %}
                         <a class="student-row" href="{% url 'profile' student.username %}">
                             {% if student.profile_picture_url %}<img class="student-avatar" src="{{ student.profile_picture_url }}" alt="{{ student.full_name }}">{% else %}<span class="student-avatar">{{ student.initials }}</span>{% endif %}
-                            <span class="student-name">{{ student.full_name }}</span>
+                            <span class="student-name"{% if student.name_color %} style="color: {{ student.name_color }};"{% endif %}>{{ student.full_name }}</span>
                         </a>
                     {% empty %}<p class="teacher-empty">No students have shared this class yet.</p>{% endfor %}
                     </div>

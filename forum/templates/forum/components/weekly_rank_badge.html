@@ -1,0 +1,7 @@
+{% load static %}
+{% with tier=account.weekly_rank_badge %}
+{% if tier %}
+{% static 'forum/images/'|add:tier|add:'Rank-small.png' as badge_url %}
+<img src="{{ badge_url }}" class="verified-badge" alt="{{ tier|title }} weekly rank" title="{{ tier|title }} rank this week">
+{% endif %}
+{% endwith %}

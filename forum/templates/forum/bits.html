@@ -1,0 +1,139 @@
+{% extends 'forum/base.html' %}
+{% load static l10n %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'forum/css/post-card.css' %}">
+<link rel="stylesheet" href="{% static 'forum/css/bits-animations.css' %}">
+<link rel="stylesheet" href="{% static 'forum/css/bits.css' %}?v=rank-guide-2">
+<script defer src="{% static 'forum/js/bits.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4 bits-page" data-user-id="{{ user.pk|unlocalize }}"
+     data-balance="{{ shop.balance|unlocalize }}" data-active-color="{{ shop.active_color|default:'' }}">
+    <div class="card mb-4">
+        <div class="card-body d-flex align-items-center gap-3">
+            <img src="{% static 'forum/images/bits.png' %}" alt="" class="bits-icon-lg">
+            <div>
+                <h1 class="h3 mb-1">Bits</h1>
+                <p class="mb-0 text-muted">Earn Bits by helping others, then spend them on name colors or WolfKey Plus.</p>
+            </div>
+            <div class="ms-auto text-end">
+                <div class="bits-balance"><span class="bits-balance-value">{{ shop.balance }}</span><span class="bits-delta" aria-hidden="true"></span></div>
+                <div class="text-muted small">your bits</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-7">
+            {% with plus=shop.wolfkey_plus %}
+            <div class="card mb-4">
+                <div class="card-header d-flex align-items-center gap-2">
+                    <img src="{% static 'forum/images/verified-badge-compact.png' %}" alt="" class="bits-icon-sm">
+                    <h5 class="mb-0">WolfKey Plus</h5>
+                </div>
+                <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    {% if plus.expires_at %}
+                    <span>Active until {{ plus.expires_at|date:"M j, Y, g:i a T" }}</span>
+                    {% elif plus.active %}
+                    <span>Already active</span>
+                    {% else %}
+                    <span>{{ plus.days }} days of Plus and the Plus profile badge</span>
+                    <form method="post" action="{% url 'purchase_wolfkey_plus' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-primary" {% if not plus.affordable %}disabled{% endif %}>
+                            Buy for {{ plus.price }} Bits
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endwith %}
+            <div class="card mb-4">
+                <div class="card-header d-flex align-items-center">
+                    <h5 class="mb-0">Name colors</h5>
+                    {% if shop.active_color %}
+                    <form method="post" action="{% url 'equip_name_color' %}" class="ms-auto">
+                        {% csrf_token %}
+                        <input type="hidden" name="color" value="">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Use default</button>
+                    </form>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <div class="bits-color-grid">
+                        {% for color in shop.colors %}
+                        <div class="bits-color{% if color.active %} is-active{% endif %}">
+                            <span class="bits-swatch" style="color: {{ color.hex }};"></span>
+                            <div class="fw-semibold" style="color: {{ color.hex }};">{{ user.get_full_name }}</div>
+                            <div class="small text-muted mb-2">{{ color.label }}</div>
+                            {% if color.active %}
+                            <span class="badge bg-success">Equipped</span>
+                            {% elif color.owned %}
+                            <form method="post" action="{% url 'equip_name_color' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="color" value="{{ color.key }}">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Equip</button>
+                            </form>
+                            {% else %}
+                            <form method="post" action="{% url 'purchase_name_color' color.key %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-primary" {% if not color.affordable %}disabled title="You need {{ color.price }} bits"{% endif %}>
+                                    Buy for {{ color.price }}
+                                    <img src="{% static 'forum/images/bits.png' %}" alt="bits" class="bits-icon-sm">
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h5 class="mb-0">How to earn bits</h5></div>
+                <ul class="list-group list-group-flush">
+                    {% for rule in earning_rules %}
+                    <li class="list-group-item">{{ rule.label }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card mb-4">
+                <div class="card-header"><h5 class="mb-0">Weekly ranks</h5></div>
+                <div class="card-body">
+                    <p class="small text-muted mb-3">Ranked by Bits earned this week. Resets Monday at midnight Vancouver time.</p>
+                    <div class="bits-rank-guide">
+                        {% for rank in weekly_rank_guide %}
+                        <div>
+                            <img src="{% static 'forum/images/'|add:rank.tier|add:'Rank-small.png' %}" width="32" height="32" alt="">
+                            <span>{{ rank.tier|title }}</span>
+                            <strong>{{ rank.ranks }}</strong>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="card mb-4">
+                <div class="card-header"><h5 class="mb-0">Weekly leaderboard</h5></div>
+                {% if weekly_leaderboard %}
+                {% include 'forum/components/bits_leaderboard_rows.html' with rows=weekly_leaderboard %}
+                {% else %}
+                <div class="card-body text-muted pt-0">No Bits earned this week yet.</div>
+                {% endif %}
+            </div>
+            <div class="card mb-4">
+                <div class="card-header"><h5 class="mb-0">Bits balances</h5></div>
+                {% if leaderboard %}
+                {% include 'forum/components/bits_leaderboard_rows.html' with rows=leaderboard %}
+                {% else %}
+                <div class="card-body text-muted">No one has earned Bits yet.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

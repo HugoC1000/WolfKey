@@ -1,4 +1,7 @@
 {% load static %}
-{% if not is_anonymous and account.is_community_account or account.is_paid_user and not is_anonymous %}
+{% if not is_anonymous and account.is_community_account or account.has_wolfkey_plus and not is_anonymous %}
 <img src="{% static 'forum/images/verified-badge-compact.png' %}" class="verified-badge" alt="Verified account" title="Verified account">
+{% endif %}
+{% if not is_anonymous %}
+{% include 'forum/components/weekly_rank_badge.html' with account=account only %}
 {% endif %}

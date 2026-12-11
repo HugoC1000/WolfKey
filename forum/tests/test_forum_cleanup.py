@@ -56,7 +56,7 @@ class ForumCleanupTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(json.loads(response.context['initial_courses_json']), {})
         self.assertFalse(response.context['can_compare'])
-        self.assertIsNone(json.loads(response.context['initial_users']))
+        self.assertIsNone(response.context['initial_users'])
 
         profile.allow_schedule_comparison = True
         profile.save()

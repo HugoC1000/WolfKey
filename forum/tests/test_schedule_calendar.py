@@ -113,10 +113,14 @@ class ScheduleCalendarTests(SimpleTestCase):
         calendar.assert_called_once()
 
     @patch('forum.views.feed_views.render')
+    @patch('forum.views.feed_views.get_bits_leaderboard', return_value=[])
+    @patch('forum.views.feed_views.get_bits_rank', return_value=None)
     @patch('forum.views.feed_views.get_random_greeting', return_value='Hello')
     @patch('forum.views.feed_views.get_all_posts')
     @patch('forum.views.feed_views.datetime')
-    def test_home_uses_vancouver_date_after_november_time_change(self, view_datetime, posts, _greeting, render):
+    def test_home_uses_vancouver_date_after_november_time_change(
+        self, view_datetime, posts, _greeting, _bits_rank, _bits_leaderboard, render,
+    ):
         from forum.views.feed_views import for_you
 
         view_datetime.now.return_value = datetime.datetime(
@@ -133,3 +137,14 @@ class ScheduleCalendarTests(SimpleTestCase):
         context = render.call_args.args[2]
         self.assertEqual(context['today_iso'], '2026-11-01')
         self.assertEqual(context['tomorrow_iso'], '2026-11-02')
+        self.assertEqual(context['schedule_title'], "Tomorrow's Schedule")
+
+        for day in (6, 7):
+            with self.subTest(day=day):
+                view_datetime.now.return_value = datetime.datetime(
+                    2026, 11, day, 12, tzinfo=ZoneInfo('America/Vancouver')
+                )
+                for_you(request)
+                context = render.call_args.args[2]
+                self.assertEqual(context['tomorrow_iso'], '2026-11-09')
+                self.assertEqual(context['schedule_title'], "Monday's Schedule")

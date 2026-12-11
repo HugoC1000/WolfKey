@@ -595,6 +595,7 @@ function createClassmateChip(classmate, index) {
     const name = document.createElement('span');
     name.className = 'atlas-classmate-name';
     name.textContent = classmate.full_name;
+    name.style.color = classmate.name_color || '';
     chip.appendChild(name);
     return chip;
 }
@@ -650,6 +651,7 @@ function updateSelectedPeopleDisplay() {
 
         const name = document.createElement('span');
         name.textContent = user.full_name || user.username;
+        name.style.color = user.name_color || '';
         tag.appendChild(name);
 
         if (user.scheduleLoading) {

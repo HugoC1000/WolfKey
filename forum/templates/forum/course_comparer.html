@@ -136,10 +136,11 @@
 <script>
     window.currentUser = {
         id: {{ user.id }},
-        username: '{{ user.username }}',
-        full_name: '{{ user.get_full_name }}',
-        school_email: '{{ user.school_email }}',
-        profile_picture_url: '{{user.userprofile.profile_picture.url}}',
+        username: '{{ user.username|escapejs }}',
+        full_name: '{{ user.get_full_name|escapejs }}',
+        name_color: '{{ user.equipped_name_color|default_if_none:""|escapejs }}',
+        school_email: '{{ user.school_email|escapejs }}',
+        profile_picture_url: '{% if user.userprofile.profile_picture %}{{ user.userprofile.profile_picture.url|escapejs }}{% endif %}',
     }; 
 </script>
 {% endif %}
@@ -213,7 +214,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
             })
             .then(data => {
-                selectedUsersData.push(data);
+                selectedUsersData.push({ ...data, name_color: user.name_color });
                 updateLayout();
             })
             .catch(error => {
@@ -226,27 +227,43 @@ document.addEventListener('DOMContentLoaded', function() {
             });
     }
     
-    function updateSelectedUsersDisplay(users) {
-        selectedUsersContainer.innerHTML = users.map(user => `
-            <span class="badge d-flex align-items-center gap-2 pill-btn btn-outline-secondary">
-                <img src="${user.profile_picture_url}" alt="Profile Picture" class="rounded-circle" style="width: 24px; height: 24px; object-fit: cover;">
-                ${user.full_name}
-                <span class="user-remove-btn remove-btn" 
-                        data-user-id="${user.id}"
-                        aria-label="Remove ${user.full_name}">&times</span>
-            </span>
-        `).join('');
-
-        // Add event listeners to remove buttons
-        selectedUsersContainer.querySelectorAll('.user-remove-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                const userId = parseInt(btn.dataset.userId);
-                removeUserFromComparison(userId);
-            });
-        });
+    function createUserAvatar(user, size) {
+        const avatar = document.createElement('img');
+        avatar.src = user.profile_picture_url || '{{ MEDIA_URL|escapejs }}profile_pictures/default.png';
+        avatar.alt = '';
+        avatar.className = 'rounded-circle';
+        avatar.width = size;
+        avatar.height = size;
+        avatar.style.objectFit = 'cover';
+        return avatar;
     }
-    
+
+    function createUserName(user) {
+        const name = document.createElement('span');
+        name.textContent = user.full_name;
+        if (/^#[0-9a-f]{6}$/i.test(user.name_color)) {
+            name.style.color = user.name_color;
+        }
+        return name;
+    }
+
+    function updateSelectedUsersDisplay(users) {
+        selectedUsersContainer.replaceChildren(...users.map(user => {
+            const badge = document.createElement('span');
+            badge.className = 'badge d-flex align-items-center gap-2 pill-btn btn-outline-secondary';
+
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'user-remove-btn remove-btn border-0 p-0';
+            removeButton.setAttribute('aria-label', 'Remove ' + user.full_name);
+            removeButton.textContent = '×';
+            removeButton.addEventListener('click', () => removeUserFromComparison(user.id));
+
+            badge.append(createUserAvatar(user, 24), createUserName(user), removeButton);
+            return badge;
+        }));
+    }
+
     function removeUserFromComparison(userId) {
         // Remove from selected users array
         selectedUsers = selectedUsers.filter(user => user.id !== userId);
@@ -303,25 +320,17 @@ document.addEventListener('DOMContentLoaded', function() {
         userHeadersDay2.appendChild(blockLabelSpaceDay2);
         
         // Add user headers (append to the right)
-        selectedUsersData.forEach((userData, index) => {
-            const userHeaderDay1 = document.createElement('div');
-            userHeaderDay1.className = 'user-header d-flex flex-column align-items-center gap-1';
-            userHeaderDay1.innerHTML = `
-                <img src="${userData.profile_picture_url}" alt="${userData.full_name}" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;">
-                <span style="font-size: 0.8rem;">${userData.full_name}</span>
-            `;
-            userHeadersDay1.appendChild(userHeaderDay1);
-            
-            const userHeaderDay2 = document.createElement('div');
-            userHeaderDay2.className = 'user-header d-flex flex-column align-items-center gap-1';
-            userHeaderDay2.innerHTML = `
-                <img src="${userData.profile_picture_url}" alt="${userData.full_name}" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;">
-                <span style="font-size: 0.8rem;">${userData.full_name}</span>
-            `;
-            userHeadersDay2.appendChild(userHeaderDay2);
+        selectedUsersData.forEach(user => {
+            const header = document.createElement('div');
+            header.className = 'user-header d-flex flex-column align-items-center gap-1';
+            const name = createUserName(user);
+            name.style.fontSize = '0.8rem';
+            header.append(createUserAvatar(user, 32), name);
+            userHeadersDay1.append(header);
+            userHeadersDay2.append(header.cloneNode(true));
         });
     }
-    
+
     function updateCourseBlocks() {
         const allBlocks = ['1A', '1B', '1D', '1E', '2A', '2B', '2C', '2D', '2E'];
         

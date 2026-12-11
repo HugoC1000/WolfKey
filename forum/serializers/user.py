@@ -61,11 +61,12 @@ class UserProfileSerializer(serializers.ModelSerializer):
     instagram_url = serializers.SerializerMethodField()
     snapchat_url = serializers.SerializerMethodField()
     linkedin_url = serializers.SerializerMethodField()
+    name_color = serializers.SerializerMethodField()
     
     class Meta:
         model = UserProfile
         fields = [
-            'id', 'bio', 'points', 'is_moderator', 'created_at', 'updated_at',
+            'id', 'bio', 'points', 'name_color', 'is_moderator', 'created_at', 'updated_at',
             'background_hue', 'profile_picture',
             'grade_level', 'allow_schedule_comparison',
             'stats', 'courses', 'recent_posts',
@@ -78,6 +79,10 @@ class UserProfileSerializer(serializers.ModelSerializer):
     def get_profile_picture(self, obj):
         """Return profile picture URL"""
         return safe_file_url(obj.profile_picture)
+
+    def get_name_color(self, obj):
+        from forum.services.bits_services import name_color_hex
+        return name_color_hex(obj)
     
     def _should_hide_schedule(self, obj):
         """Check if schedule fields should be hidden based on privacy settings"""
@@ -180,12 +185,14 @@ class UserProfileSerializer(serializers.ModelSerializer):
                     'id': request.user.id,
                     'username': request.user.username,
                     'full_name': request.user.get_full_name(),
+                    'name_color': request.user.equipped_name_color,
                     'profile_picture_url': safe_file_url(request.user.userprofile.profile_picture),
                 },
                 {
                     'id': obj.user.id,
                     'username': obj.user.username,
                     'full_name': obj.user.get_full_name(),
+                    'name_color': obj.user.equipped_name_color,
                     'profile_picture_url': safe_file_url(obj.profile_picture),
                 }
             ]
@@ -236,6 +243,9 @@ class UserSummarySerializer(serializers.ModelSerializer):
     full_name = serializers.SerializerMethodField()
     profile_picture_url = serializers.SerializerMethodField()
     grade_level = serializers.SerializerMethodField()
+    is_paid_user = serializers.BooleanField(source='has_wolfkey_plus', read_only=True)
+    name_color = serializers.CharField(source='equipped_name_color', read_only=True)
+    weekly_rank_badge = serializers.CharField(read_only=True)
     school_email = serializers.SerializerMethodField()
     userprofile = FeedUserProfileSerializer(read_only=True)
 
@@ -244,7 +254,7 @@ class UserSummarySerializer(serializers.ModelSerializer):
         fields = [
             'id', 'username', 'first_name', 'last_name', 'full_name',
             'school_email', 'profile_picture_url', 'grade_level', 'is_teacher',
-            'is_community_account', 'is_paid_user', 'userprofile',
+            'is_community_account', 'is_paid_user', 'name_color', 'weekly_rank_badge', 'userprofile',
         ]
     
     def get_full_name(self, obj):
@@ -287,7 +297,7 @@ class FeedUserSerializer(UserSummarySerializer):
     class Meta(UserSummarySerializer.Meta):
         fields = ['id', 'username', 'first_name', 'last_name', 'full_name',
                   'profile_picture_url', 'userprofile', 'is_teacher', 'is_community_account',
-                  'is_paid_user']
+                  'is_paid_user', 'name_color', 'weekly_rank_badge']
 
 
 class CommunityAccountSerializer(serializers.ModelSerializer):
@@ -297,12 +307,13 @@ class CommunityAccountSerializer(serializers.ModelSerializer):
     profile_picture_url = serializers.SerializerMethodField()
     is_following = serializers.SerializerMethodField()
     email_updates_enabled = serializers.SerializerMethodField()
+    name_color = serializers.CharField(source='equipped_name_color', read_only=True)
 
     class Meta:
         model = User
         fields = [
             'id', 'username', 'full_name', 'bio', 'profile_picture_url',
-            'is_following', 'email_updates_enabled',
+            'is_following', 'email_updates_enabled', 'name_color',
         ]
 
     def get_full_name(self, obj):
@@ -426,10 +437,11 @@ class CourseRosterStudentSerializer(serializers.ModelSerializer):
     full_name = serializers.SerializerMethodField()
     initials = serializers.SerializerMethodField()
     profile_picture_url = serializers.SerializerMethodField()
+    name_color = serializers.CharField(source='user.equipped_name_color', read_only=True)
 
     class Meta:
         model = UserProfile
-        fields = ['username', 'full_name', 'initials', 'profile_picture_url']
+        fields = ['username', 'full_name', 'initials', 'profile_picture_url', 'name_color']
 
     def get_full_name(self, obj):
         return obj.user.get_full_name().strip() or obj.user.username

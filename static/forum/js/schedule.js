@@ -5,34 +5,20 @@ document.addEventListener('DOMContentLoaded', function () {
     const datePicker = document.getElementById('schedule-date-picker');
     const prevDayBtn = document.getElementById('prev-day');
     const nextDayBtn = document.getElementById('next-day');
-    const tomorrowScheduleList = document.getElementById('tomorrow-schedule');
-    const todayScheduleList = document.getElementById('today-schedule');
+    const jumpToTodayBtn = document.getElementById('jump-to-today');
+    const dailyScheduleList = document.getElementById('daily-schedule');
     const scheduleTitle = document.getElementById('schedule-title');
     const scheduleBadges = document.getElementById('schedule-badges');
-    const todayBadges = document.getElementById('today-badges');
     
-    if (!datePicker || !prevDayBtn || !nextDayBtn || !tomorrowScheduleList || !scheduleTitle || !scheduleBadges) {
+    if (!datePicker || !prevDayBtn || !nextDayBtn || !dailyScheduleList || !scheduleTitle || !scheduleBadges) {
         // Schedule elements not found on this page, skip initialization
         return;
     }
     
-    const tomorrowDate = datePicker.dataset.tomorrow;
-    const todayDate = datePicker.dataset.today || getTodayDateISO();
-    const initialTitle = scheduleTitle.textContent; // Store the initial server-rendered title
+    const nextSchoolDate = datePicker.dataset.tomorrow;
+    const todayDate = datePicker.defaultValue;
     const latestRequests = new WeakMap();
-    
-    // Clear cache: reset date picker to default tomorrow date on page load
-    datePicker.value = tomorrowDate;
-    
-    // Helper function to get today's date in ISO format
-    function getTodayDateISO() {
-        const today = new Date();
-        const parts = new Intl.DateTimeFormat('en-US', {
-            timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit'
-        }).formatToParts(today);
-        const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
-        return `${values.year}-${values.month}-${values.day}`;
-    }
+    const pendingSchedules = new Map();
 
     function isDateInCurrentWeek(dateString) {
         const selectedDate = new Date(`${dateString}T00:00:00Z`);
@@ -56,9 +42,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function updateScheduleTitle(dateString) {
-        // Check if the selected date is tomorrow
-        if (dateString === tomorrowDate) {
-            scheduleTitle.textContent = initialTitle;
+        if (dateString === todayDate) {
+            scheduleTitle.textContent = "Today's Schedule";
+        } else if (dateString === nextSchoolDate) {
+            scheduleTitle.textContent = datePicker.dataset.tomorrowTitle;
         } else if (isDateInCurrentWeek(dateString)) {
             scheduleTitle.textContent = getDayName(dateString) + "'s Schedule";
         } else {
@@ -70,7 +57,21 @@ document.addEventListener('DOMContentLoaded', function () {
     function updateSchedule(dateString) {
         // Update title
         updateScheduleTitle(dateString);
-        loadScheduleForDate(dateString, tomorrowScheduleList, scheduleBadges);
+        loadScheduleForDate(dateString, dailyScheduleList, scheduleBadges);
+    }
+
+    function fetchSchedule(date) {
+        if (!pendingSchedules.has(date)) {
+            const request = fetch(`/schedules/daily/${date}/`)
+                .then(async response => {
+                    const envelope = await response.json();
+                    if (!response.ok || !envelope.success) throw new Error(envelope.message || 'Failed to get schedule');
+                    return envelope.data;
+                })
+                .finally(() => pendingSchedules.delete(date));
+            pendingSchedules.set(date, request);
+        }
+        return pendingSchedules.get(date);
     }
 
     function loadScheduleForDate(dateString, scheduleContainer, badgesContainer) {
@@ -80,12 +81,7 @@ document.addEventListener('DOMContentLoaded', function () {
         scheduleContainer.innerHTML = '<li class="list-group-item"><div class="spinner-border spinner-border-sm me-2" role="status"></div>Loading...</li>';
         badgesContainer.innerHTML = '';
 
-        fetch(`/schedules/daily/${dateString}/`)
-            .then(async response => {
-                const envelope = await response.json();
-                if (!response.ok || !envelope.success) throw new Error(envelope.message || 'Failed to get schedule');
-                return envelope.data;
-            })
+        fetchSchedule(dateString)
             .then(schedule => {
                 if (latestRequests.get(scheduleContainer) !== requestId) return;
                 renderScheduleData(schedule, scheduleContainer, badgesContainer, dateString);
@@ -99,8 +95,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function renderScheduleData(data, scheduleContainer, badgesContainer, dateString) {
         // Render schedule data into the given containers.
-        // Update title with formatted date if not tomorrow and not in current week
-        if (scheduleContainer === tomorrowScheduleList && dateString !== tomorrowDate && !isDateInCurrentWeek(dateString)) {
+        if (scheduleContainer === dailyScheduleList && dateString !== nextSchoolDate && !isDateInCurrentWeek(dateString)) {
             scheduleTitle.textContent = data.date;
         }
 
@@ -157,9 +152,10 @@ document.addEventListener('DOMContentLoaded', function () {
         const pills = lunches.map(lunch => {
             const community = lunch.community || {};
             const name = escapeHtml(community.full_name || community.username || 'Community');
+            const colorStyle = /^#[0-9a-f]{6}$/i.test(community.name_color) ? ` style="color: ${community.name_color}"` : '';
             const location = escapeHtml(lunch.location || 'Location TBD');
             const profileUrl = escapeHtml(lunch.profile_url || `/profile/${encodeURIComponent(community.username || '')}/`);
-            return `<a class="badge rounded-pill schedule-badge-lunch text-decoration-none" href="${profileUrl}">${name} · ${location}</a>`;
+            return `<a class="badge rounded-pill schedule-badge-lunch text-decoration-none" href="${profileUrl}"><span${colorStyle}>${name}</span> · ${location}</a>`;
         }).join('');
         return `<li class="list-group-item schedule-clubs-row">${pills}</li>`;
     }
@@ -172,28 +168,30 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Date picker change event
     datePicker.addEventListener('change', function() {
-        updateSchedule(this.value);
+        if (this.value) updateSchedule(this.value);
     });
 
-    // Previous day button
-    prevDayBtn.addEventListener('click', function() {
-        const currentDate = new Date(`${datePicker.value}T00:00:00Z`);
-        currentDate.setUTCDate(currentDate.getUTCDate() - 1);
+    if (jumpToTodayBtn) {
+        jumpToTodayBtn.addEventListener('click', function() {
+            datePicker.value = todayDate;
+            updateSchedule(todayDate);
+        });
+    }
+
+    function moveDate(days) {
+        const currentDate = new Date(`${datePicker.value || todayDate}T00:00:00Z`);
+        currentDate.setUTCDate(currentDate.getUTCDate() + days);
         const newDate = currentDate.toISOString().split('T')[0];
         datePicker.value = newDate;
         updateSchedule(newDate);
-    });
+    }
+    prevDayBtn.addEventListener('click', () => moveDate(-1));
+    nextDayBtn.addEventListener('click', () => moveDate(1));
 
-    // Next day button
-    nextDayBtn.addEventListener('click', function() {
-        const currentDate = new Date(`${datePicker.value}T00:00:00Z`);
-        currentDate.setUTCDate(currentDate.getUTCDate() + 1);
-        const newDate = currentDate.toISOString().split('T')[0];
-        datePicker.value = newDate;
-        updateSchedule(newDate);
+    datePicker.value = todayDate;
+    updateSchedule(todayDate);
+    document.querySelectorAll('[data-week-date]').forEach(container => {
+        const date = container.dataset.weekDate;
+        loadScheduleForDate(date, container, document.querySelector(`[data-week-badges="${date}"]`));
     });
-
-    // Load schedules asynchronously on page initialization
-    loadScheduleForDate(todayDate, todayScheduleList, todayBadges);
-    loadScheduleForDate(tomorrowDate, tomorrowScheduleList, scheduleBadges);
 });
