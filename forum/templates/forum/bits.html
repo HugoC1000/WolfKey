@@ -118,7 +118,7 @@
                 </div>
             </div>
             <div class="card mb-4">
-                <div class="card-header"><h5 class="mb-0">Weekly leaderboard</h5></div>
+                <div class="card-header"><h5 class="mb-0">Weekly Bits earned</h5><small class="text-muted">Bits earned this week, before spending.</small></div>
                 {% if weekly_leaderboard %}
                 {% include 'forum/components/bits_leaderboard_rows.html' with rows=weekly_leaderboard %}
                 {% else %}
@@ -126,11 +126,11 @@
                 {% endif %}
             </div>
             <div class="card mb-4">
-                <div class="card-header"><h5 class="mb-0">Bits balances</h5></div>
+                <div class="card-header"><h5 class="mb-0">Current Bits balances</h5><small class="text-muted">Bits remaining after spending.</small></div>
                 {% if leaderboard %}
                 {% include 'forum/components/bits_leaderboard_rows.html' with rows=leaderboard %}
                 {% else %}
-                <div class="card-body text-muted">No one has earned Bits yet.</div>
+                <div class="card-body text-muted">No one has a positive Bits balance yet.</div>
                 {% endif %}
             </div>
         </div>
