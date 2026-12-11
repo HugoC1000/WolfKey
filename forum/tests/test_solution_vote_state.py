@@ -44,4 +44,12 @@ class SolutionVoteStateTests(TestCase):
         self.assertEqual(self.get_solution()['vote_state'], 'upvoted')
 
         downvote = self.vote('downvote')
+        self.assertEqual(downvote['vote_state'], 'none')
+        self.assertEqual((downvote['upvotes'], downvote['downvotes']), (0, 0))
+        self.assertEqual(self.get_solution()['vote_state'], 'none')
+        downvote = self.vote('downvote')
         self.assertEqual(downvote['vote_state'], 'downvoted')
+        upvote = self.vote('upvote')
+        self.assertEqual(upvote['vote_state'], 'none')
+        self.assertEqual((upvote['upvotes'], upvote['downvotes']), (0, 0))
+        self.assertEqual(self.vote('upvote')['vote_state'], 'upvoted')

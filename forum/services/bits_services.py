@@ -113,14 +113,18 @@ def update_solution_vote_award(solution, voter, vote_type):
         return
     if voter.id == solution.author_id:
         return
-    BitsAward.objects.update_or_create(
-        key=f'solution_vote_state:{solution.id}:{voter.id}',
-        defaults={
-            'user': solution.author, 'reason': SOLUTION_VOTE_STATE,
-            'amount': 1 if vote_type == 'upvote' else -1,
-            'post': solution.post, 'solution': solution,
-        },
-    )
+    key = f'solution_vote_state:{solution.id}:{voter.id}'
+    if vote_type is None:
+        BitsAward.objects.filter(key=key, reason=SOLUTION_VOTE_STATE).delete()
+    else:
+        BitsAward.objects.update_or_create(
+            key=key,
+            defaults={
+                'user': solution.author, 'reason': SOLUTION_VOTE_STATE,
+                'amount': 1 if vote_type == 'upvote' else -1,
+                'post': solution.post, 'solution': solution,
+            },
+        )
     score = BitsAward.objects.filter(solution=solution, reason=SOLUTION_VOTE_STATE, reversed_at__isnull=True).aggregate(total=Sum('amount'))['total'] or 0
     target = max(-3, min(3, score))
     current = BitsAward.objects.filter(
