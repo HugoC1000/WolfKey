@@ -4,10 +4,11 @@ from forum.services.notification_services import send_solution_notification_serv
 from forum.services.mention_service import update_mentions
 from forum.services.content_format import set_content_representations
 from forum.services.post_services import _check_teacher_visibility, record_post_activity
-from forum.services.bits_services import award_solution_created, update_accepted_solution_award
+from forum.services.bits_services import update_accepted_solution_award, update_solution_vote_award
 from forum.services.results import service_error
 from forum.services.analytics_service import record_interaction
 from django.db.models import F
+from django.db import transaction
 import json
 
 
@@ -59,7 +60,6 @@ def create_solution_service(user, post_id, data):
             send_solution_notification_service(solution)
 
         record_interaction(user)
-        award_solution_created(solution)
 
         return {
             'id': solution.id,
@@ -112,9 +112,10 @@ def delete_solution_service(user, solution_id):
     except Exception as e:
         return service_error(e, 500)
 
+@transaction.atomic
 def vote_solution_service(user, solution_id, vote_type):
     try:
-        solution = Solution.objects.get(id=solution_id)
+        solution = Solution.objects.select_for_update().get(id=solution_id)
         
         # Check teacher visibility on the post
         _check_teacher_visibility(user, solution.post)
@@ -147,6 +148,7 @@ def vote_solution_service(user, solution_id, vote_type):
                 return service_error('Already downvoted', 409)
         
         solution.save()
+        update_solution_vote_award(solution, user, vote_type)
         record_interaction(user)
         return {
             'success': True,
@@ -162,6 +164,7 @@ def vote_solution_service(user, solution_id, vote_type):
     except ValueError as e:
         return service_error(e, 403)
     except Exception as e:
+        transaction.set_rollback(True)
         return service_error(e, 500)
 
 def accept_solution_service(user, solution_id):

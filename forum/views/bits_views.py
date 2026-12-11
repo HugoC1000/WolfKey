@@ -19,8 +19,8 @@ from forum.services.bits_services import (
 def bits_page(request):
     context = {
         'shop': get_bits_shop(request.user),
-        'leaderboard': get_bits_leaderboard(),
-        'weekly_leaderboard': get_weekly_bits_leaderboard(),
+        'leaderboard': get_bits_leaderboard()[:10],
+        'weekly_leaderboard': get_weekly_bits_leaderboard()[:10],
         'weekly_rank_guide': get_weekly_rank_guide(),
         'earning_rules': get_earning_rules(),
     }
