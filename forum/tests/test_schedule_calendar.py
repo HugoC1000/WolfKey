@@ -51,8 +51,19 @@ class ScheduleCalendarTests(SimpleTestCase):
 
         self.assertIs(first_result, second_result)
         self.assertEqual(alt_day_event['summary'], 'Alt Day - Early Dismissal')
-        self.assertTrue(_events_require_ceremonial_uniform(second_result))
+        self.assertTrue(_events_require_ceremonial_uniform(second_result, target_date))
         execute.assert_called_once_with()
+
+    def test_ceremonial_notice_only_applies_on_its_start_date(self):
+        target_date = datetime.date(2026, 11, 6)
+        events = [
+            {'summary': 'Ceremonial Uniform', 'start': {'date': '2026-11-07'}},
+            {'description': 'Ceremonial Uniform', 'start': {'dateTime': '2026-11-07T06:00:00Z'}},
+        ]
+
+        self.assertFalse(_events_require_ceremonial_uniform(events[:1], target_date))
+        self.assertTrue(_events_require_ceremonial_uniform(events[1:], target_date))
+        self.assertTrue(_events_require_ceremonial_uniform(events[:1], target_date + datetime.timedelta(days=1)))
 
     @patch('forum.services.schedule_services.google_api_service.get_calendar_service')
     def test_calendar_query_uses_complete_vancouver_day_across_dst(self, get_calendar_service):

@@ -221,10 +221,26 @@ def get_alt_day_event(calendar_events, target_date):
     return None
 
 
-def _events_require_ceremonial_uniform(calendar_events):
+def _events_require_ceremonial_uniform(calendar_events, target_date):
+    """Match notices that start on the requested date in the school timezone."""
+    school_timezone = ZoneInfo(settings.TIME_ZONE)
+
+    def starts_on_target_date(event):
+        start = event.get('start', {})
+        if start.get('date'):
+            return start['date'] == target_date.isoformat()
+        if start.get('dateTime'):
+            start_time = datetime.datetime.fromisoformat(start['dateTime'].replace('Z', '+00:00'))
+            if start_time.tzinfo is None:
+                start_time = start_time.replace(tzinfo=school_timezone)
+            return start_time.astimezone(school_timezone).date() == target_date
+        return False
+
     return any(
-        'ceremonial uniform' in event.get('summary', '').lower()
-        or 'ceremonial uniform' in event.get('description', '').lower()
+        starts_on_target_date(event) and (
+            'ceremonial uniform' in event.get('summary', '').lower()
+            or 'ceremonial uniform' in event.get('description', '').lower()
+        )
         for event in calendar_events or []
     )
 
@@ -568,7 +584,7 @@ def get_block_order_for_day(iso_date, calendar_context=None):
 
         if should_save_to_db and calendar_events is not None:
             DailySchedule.objects.filter(date=date_obj).update(
-                ceremonial_uniform=_events_require_ceremonial_uniform(calendar_events)
+                ceremonial_uniform=_events_require_ceremonial_uniform(calendar_events, date_obj)
             )
 
         return {
@@ -665,7 +681,7 @@ def is_ceremonial_uniform_required(iso_date, calendar_context=None):
         calendar_events = get_calendar_events_for_day(date_obj, calendar_context)
         if calendar_events is None:
             return False
-        is_required = _events_require_ceremonial_uniform(calendar_events)
+        is_required = _events_require_ceremonial_uniform(calendar_events, date_obj)
         logger.debug(
             f"[is_ceremonial_uniform_required] Ceremonial uniform "
             f"{'found' if is_required else 'not found'} for {iso_date}"

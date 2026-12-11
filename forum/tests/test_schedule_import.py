@@ -328,3 +328,70 @@ class ScheduleImportAPITests(TestCase):
         self.assertEqual(response.status_code, 200)
         course = next(item for item in response.json() if item["id"] == self.course.id)
         self.assertNotIn("blocks", course)
+
+
+class SignupScheduleImportTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    preview_payload = staticmethod(ScheduleImportAPITests.preview_payload)
+
+    def csrf_client(self):
+        client = Client(enforce_csrf_checks=True)
+        client.get(reverse("register"))
+        return client
+
+    @patch("forum.api.schedule_import.build_schedule_preview")
+    @patch("forum.api.schedule_import.extract_schedule_with_gemini")
+    def test_anonymous_preview_requires_csrf_and_does_not_create_account(self, extract_mock, preview_mock):
+        extract_mock.return_value = {"courses": [], "conflicts": {}, "ignored": []}
+        preview_mock.return_value = self.preview_payload()
+        client = self.csrf_client()
+        url = reverse("api_signup_schedule_import_preview")
+        count = User.objects.count()
+        self.assertEqual(client.post(url, {"text": "schedule"}).status_code, 403)
+        extract_mock.assert_not_called()
+        response = client.post(url, {"text": "schedule"}, HTTP_X_CSRFTOKEN=client.cookies["csrftoken"].value)
+        self.assertEqual(response.status_code, 200)
+        extract_mock.assert_called_once_with(text="schedule")
+        self.assertEqual(User.objects.count(), count)
+
+    @override_settings(SCHEDULE_IMPORT_RATE="1/hour")
+    @patch("forum.api.schedule_import.build_schedule_preview")
+    @patch("forum.api.schedule_import.extract_schedule_with_gemini")
+    def test_signup_preview_throttles_anonymous_clients_by_ip(self, extract_mock, preview_mock):
+        preview_mock.return_value = self.preview_payload()
+        url = reverse("api_signup_schedule_import_preview")
+        self.assertEqual(Client().post(url, {"text": "schedule"}).status_code, 200)
+        self.assertEqual(Client().post(url, {"text": "schedule"}).status_code, 429)
+        self.assertEqual(extract_mock.call_count, 1)
+
+    def test_signup_preview_validates_source(self):
+        self.assertEqual(Client().post(reverse("api_signup_schedule_import_preview"), {}).status_code, 422)
+
+    def test_signup_has_import_and_no_course_experience_fields(self):
+        response = Client().get(reverse("register"))
+        self.assertContains(response, reverse("api_signup_schedule_import_preview"))
+        self.assertContains(response, 'data-completion-label="Continue"')
+        self.assertContains(response, 'id="block_2C_selector"')
+        self.assertNotContains(response, 'helpCoursesSelector')
+        self.assertNotContains(response, 'experienceCoursesSelector')
+        self.assertNotContains(response, 'add-help-btn')
+        self.assertNotContains(response, 'add-experience-btn')
+
+    def test_registration_saves_schedule_without_help_or_experience_courses(self):
+        course = Course.objects.create(name="Signup imported course")
+        response = Client().post(reverse("register"), {
+            "user_type": "student",
+            "first_name": "Signup",
+            "last_name": "Importer",
+            "school_email": "signup-import@wpga.ca",
+            "password1": "Strong-signup-pass-281!",
+            "password2": "Strong-signup-pass-281!",
+            "block_2C": str(course.id),
+            "allow_schedule_comparison": "on",
+        })
+        self.assertEqual(response.status_code, 302)
+        user = User.objects.get(school_email="signup-import@wpga.ca")
+        self.assertEqual(user.userprofile.block_2C_id, course.id)
+        self.assertIsNone(user.userprofile.block_1A_id)

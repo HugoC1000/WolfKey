@@ -233,6 +233,7 @@ from forum.api.profile import (
     remove_help_request_api,
     update_privacy_preferences_api,
 )
+
 from forum.api.bits import (
     bits_shop_api,
     bits_leaderboard_api,
@@ -241,7 +242,8 @@ from forum.api.bits import (
     purchase_wolfkey_plus_api,
 )
 from forum.views.bits_views import bits_page, purchase_name_color, equip_name_color, purchase_wolfkey_plus
-from forum.api.schedule_import import apply_schedule_import, preview_schedule_import
+from forum.api.schedule_import import apply_schedule_import, preview_schedule_import, preview_signup_schedule_import
+
 from forum.api.community import (
     community_accounts_api,
     community_posts_api,
@@ -478,6 +480,7 @@ urlpatterns = [
     path('api/profile/upload-lunch-card/', upload_lunch_card_api, name='api_upload_lunch_card'),
     path('api/profile/delete-lunch-card/', delete_lunch_card_api, name='api_delete_lunch_card'),
     path('api/profile/courses/update/', update_courses_api, name='api_update_courses'),
+    path('api/signup/schedule-import/preview/', preview_signup_schedule_import, name='api_signup_schedule_import_preview'),
     path('api/schedule-import/preview/', preview_schedule_import, name='api_schedule_import_preview'),
     path('api/schedule-import/apply/', apply_schedule_import, name='api_schedule_import_apply'),
     path('api/profile/preferences/update/', update_privacy_preferences_api, name='api_update_privacy_preferences'),

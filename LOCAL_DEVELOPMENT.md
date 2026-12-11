@@ -59,7 +59,7 @@ SCHEDULE_IMPORT_GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 Gemini-backed previews are limited to 4 requests per authenticated user per
-hour. Override the rate when needed:
+hour. Signup previews use the same limit per IP and require a CSRF token. Override the rate when needed:
 
 ```bash
 SCHEDULE_IMPORT_RATE=4/hour

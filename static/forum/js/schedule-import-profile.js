@@ -60,7 +60,7 @@ function updateImportStatus() {
     } else {
         const clearing = importState.clearingBlocks.size;
         setStatus(
-            `Schedule filled below${clearing ? `; ${clearing} missing ${clearing === 1 ? 'block will' : 'blocks will'} be cleared` : ''}. Review it, then click Save Courses.`,
+            `Schedule filled below${clearing ? `; ${clearing} missing ${clearing === 1 ? 'block will' : 'blocks will'} be cleared` : ''}. Review it, then click ${document.getElementById('profile-schedule-import-card').dataset.completionLabel}.`,
             'success',
         );
     }
@@ -144,7 +144,7 @@ async function processImport() {
     setLoading(true);
     setStatus('Reading courses and blocks…');
     try {
-        const response = await fetch('/api/schedule-import/preview/', {
+        const response = await fetch(document.getElementById('profile-schedule-import-card').dataset.previewUrl, {
             method: 'POST',
             headers: {'X-CSRFToken': csrfToken()},
             body: formData,
