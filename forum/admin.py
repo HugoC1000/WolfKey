@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.models import Group, Permission
 from django import forms
 from django.utils.html import format_html
-from .models import Post, StandardPost, Poll, PollOption, PollVote, File, UserProfile, Solution, Course, CourseAlias, CourseTeacher, User, UserCourseExperience, UserCourseHelp, DailySchedule, FollowedPost, GradebookSnapshot, VolunteerPinMilestone, VolunteerResource, CommunityFollow, CommunityLunch, CommunitySubscription, BitsAward, NameColorUnlock
+from .models import Post, StandardPost, Poll, PollOption, PollVote, File, UserProfile, Solution, Comment, Course, CourseAlias, CourseTeacher, User, UserCourseExperience, UserCourseHelp, DailySchedule, FollowedPost, GradebookSnapshot, VolunteerPinMilestone, VolunteerResource, CommunityFollow, CommunityLunch, CommunitySubscription, BitsAward, NameColorUnlock
 
 
 class StandardPostInline(admin.StackedInline):
@@ -86,6 +86,15 @@ admin.site.register(Poll, PollAdmin)
 admin.site.register(File)
 admin.site.register(FollowedPost)
 admin.site.register(Solution)
+
+
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    list_display = ('id', 'author', 'solution', 'created_at')
+    search_fields = ('author__school_email', 'author__first_name', 'author__last_name', 'solution__post__title')
+    list_select_related = ('author', 'solution__author', 'solution__post')
+
+
 admin.site.register(UserCourseExperience)
 admin.site.register(UserCourseHelp)
 admin.site.register(DailySchedule)

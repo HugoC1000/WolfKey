@@ -91,6 +91,7 @@
                             {% for leader in bits_leaders %}
                             <li class="list-group-item">
                                 <span class="home-bits-rank{% if leader.rank == 1 %} is-gold{% elif leader.rank == 2 %} is-silver{% elif leader.rank == 3 %} is-bronze{% endif %}">{{ leader.rank }}</span>
+                                <div class="home-bits-leader-identity">
                                 <a href="{% url 'profile' leader.user.username %}" class="home-bits-leader-link text-truncate"{% if leader.name_color %} style="color: {{ leader.name_color }};"{% endif %}>
                                     {% if leader.user.userprofile.profile_picture %}
                                     <img class="home-bits-avatar" src="{{ leader.user.userprofile.profile_picture.url }}" alt="">
@@ -101,6 +102,7 @@
                                     {% if leader.user.has_wolfkey_plus %}<img class="home-bits-plus" src="{% static 'forum/images/verified-badge-compact.png' %}" alt="WolfKey Plus" title="WolfKey Plus">{% endif %}
                                 </a>
                                 {% include 'forum/components/weekly_rank_badge.html' with account=leader.user only %}
+                                </div>
                                 <span class="home-bits-score">{{ leader.bits }} <img src="{% static 'forum/images/bits.png' %}" alt="" class="bits-icon-sm"></span>
                             </li>
                             {% empty %}
