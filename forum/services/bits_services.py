@@ -7,43 +7,44 @@ from django.db.models import F, Q, Sum
 from django.utils import timezone
 
 from forum.models import BitsAward, NameColorUnlock, Post, PostView, User, UserProfile
+from uuid import uuid4
 from forum.services.results import service_error
 
 Reason = BitsAward.Reason
 
 BITS_FOR = {
-    Reason.POST: 2,
-    Reason.SOLUTION: 3,
+    Reason.POST: 1,
     Reason.COMMENT: 1,
     Reason.POST_UPVOTE: 1,
-    Reason.POST_REPLY: 1,
     Reason.POST_VIEWS: 1,
     Reason.ACCEPTED_SOLUTION: 1,
 }
 
+SOLUTION_VOTES = 'solution_votes'
+SOLUTION_VOTE_STATE = 'solution_vote_state'
+
 POST_BONUS_CAPS = {
-    Reason.POST_UPVOTE: 8,
-    Reason.POST_REPLY: 5,
+    Reason.POST_UPVOTE: 3,
     Reason.POST_VIEWS: 2,
 }
 
 READERS_PER_VIEW_BONUS = 10
 
 NAME_COLORS = {
-    'crimson': ('Crimson', '#DC2626', 10),
-    'tangerine': ('Tangerine', '#EA580C', 10),
-    'emerald': ('Emerald', '#059669', 15),
-    'ocean': ('Ocean', '#0284C7', 15),
-    'violet': ('Violet', '#7C3AED', 20),
-    'rose': ('Rose', '#DB2777', 20),
-    'gold': ('Gold', '#CA8A04', 25),
+    'crimson': ('Crimson', '#DC2626', 25),
+    'tangerine': ('Tangerine', '#EA580C', 25),
+    'emerald': ('Emerald', '#059669', 45),
+    'ocean': ('Ocean', '#0284C7', 45),
+    'violet': ('Violet', '#7C3AED', 60),
+    'rose': ('Rose', '#DB2777', 60),
+    'gold': ('Gold', '#CA8A04', 80),
 }
 
 LEADERBOARD_SIZE = 20
 WEEKLY_BADGE_TIERS = ((5, 'diamond'), (20, 'gold'), (50, 'silver'))
 WEEKLY_BADGE_FALLBACK = 'bronze'
 WEEKLY_RANK_TIMEZONE = ZoneInfo('America/Vancouver')
-WOLFKEY_PLUS_PRICE = 30
+WOLFKEY_PLUS_PRICE = 60
 WOLFKEY_PLUS_DAYS = 30
 
 
@@ -82,7 +83,8 @@ def reverse_awards_for(**content):
     with transaction.atomic():
         awards = list(BitsAward.objects.select_for_update().filter(reversed_at__isnull=True, **content))
         for award in awards:
-            UserProfile.objects.filter(user_id=award.user_id).update(points=F('points') - award.amount)
+            if award.reason != SOLUTION_VOTE_STATE:
+                UserProfile.objects.filter(user_id=award.user_id).update(points=F('points') - award.amount)
         BitsAward.objects.filter(id__in=[award.id for award in awards]).update(reversed_at=timezone.now())
 
 
@@ -94,24 +96,43 @@ def award_post_created(post):
     _grant(post.author, Reason.POST, f'post:{post.id}', post=post)
 
 
-def award_solution_created(solution):
-    post = solution.post
-    _grant(solution.author, Reason.SOLUTION, f'solution:{solution.id}', post=post, solution=solution)
-    if _is_other_user(solution.author, post):
-        _grant_post_bonus(post, Reason.POST_REPLY, f'post_reply:{post.id}:{solution.author_id}', solution=solution)
-
-
 def award_comment_created(comment):
     solution = comment.solution
     post = solution.post
     _grant(comment.author, Reason.COMMENT, f'comment:{comment.id}', post=post, solution=solution, comment=comment)
-    if _is_other_user(comment.author, post):
-        _grant_post_bonus(post, Reason.POST_REPLY, f'post_reply:{post.id}:{comment.author_id}', comment=comment)
 
 
 def award_post_upvote(post, voter):
     if _is_other_user(voter, post):
         _grant_post_bonus(post, Reason.POST_UPVOTE, f'post_upvote:{post.id}:{voter.id}')
+
+
+def update_solution_vote_award(solution, voter, vote_type):
+    """Count votes cast after rollout; the caller locks the solution."""
+    if not solution.author.is_active:
+        return
+    if voter.id == solution.author_id:
+        return
+    BitsAward.objects.update_or_create(
+        key=f'solution_vote_state:{solution.id}:{voter.id}',
+        defaults={
+            'user': solution.author, 'reason': SOLUTION_VOTE_STATE,
+            'amount': 1 if vote_type == 'upvote' else -1,
+            'post': solution.post, 'solution': solution,
+        },
+    )
+    score = BitsAward.objects.filter(solution=solution, reason=SOLUTION_VOTE_STATE, reversed_at__isnull=True).aggregate(total=Sum('amount'))['total'] or 0
+    target = max(-3, min(3, score))
+    current = BitsAward.objects.filter(
+        solution=solution, reason=SOLUTION_VOTES, reversed_at__isnull=True,
+    ).aggregate(total=Sum('amount'))['total'] or 0
+    delta = target - current
+    if delta:
+        BitsAward.objects.create(
+            user=solution.author, reason=SOLUTION_VOTES, amount=delta,
+            key=f'solution_votes:{solution.id}:{uuid4().hex}', post=solution.post, solution=solution,
+        )
+        UserProfile.objects.filter(user_id=solution.author_id).update(points=F('points') + delta)
 
 
 def record_post_view(post, viewer):
@@ -237,15 +258,22 @@ def equip_name_color_service(user, color_key):
 
 
 def get_earning_rules():
-    return [
+    rules = [
         {
             'reason': reason.value,
             'label': reason.label,
             'bits': BITS_FOR[reason],
             'cap_per_post': POST_BONUS_CAPS.get(reason),
         }
-        for reason in Reason
+        for reason in BITS_FOR
     ]
+    rules.append({
+        'reason': SOLUTION_VOTES,
+        'label': 'Solution votes (+1 per upvote, -1 per downvote; -3 to +3 per solution)',
+        'bits': 1,
+        'cap_per_post': None,
+    })
+    return rules
 
 
 def _week_start(now):
@@ -271,7 +299,7 @@ def _weekly_scores(monday):
         BitsAward.objects.filter(
             created_at__gte=start, created_at__lt=end,
             reversed_at__isnull=True, user__is_active=True,
-        )
+        ).exclude(reason=SOLUTION_VOTE_STATE)
         .values('user_id')
         .annotate(bits=Sum('amount'))
         .filter(bits__gt=0)

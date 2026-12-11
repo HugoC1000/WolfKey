@@ -11,17 +11,18 @@ returned by `GET /api/bits/`, so clients never hard-code them.
 
 | Action | Bits | Limits and conditions |
 |---|---:|---|
-| Publish a post | 2 | One award per post. |
-| Submit a solution | 3 | One award per solution. |
+| Publish a post | 1 | One award per post. |
+| Submit a solution | 0 | No immediate award. |
+| Solution votes | +1 per upvote, −1 per downvote | Net vote adjustment is capped at −3 to +3 per solution; the author's own votes do not count. |
 | Write a comment | 1 | One award per comment. |
-| Post receives an upvote | 1 | Up to 8 per post, from other users. |
-| Post receives a reply | 1 | Up to 5 per post, from distinct other users. |
+| Post receives an upvote | 1 | Up to 3 per post, from other users. |
 | Post reaches unique readers | 1 | One per 10 unique signed-in readers, up to 2 per post. The author does not count. |
 | Solution is accepted | 1 | The solution author must be someone other than the post author. |
 
 Awards can be reversed when related content is removed or the accepted solution
 changes. Existing award amounts are retained, including when a reversed award
 is restored. The accepted-solution rate of 1 applies to newly created awards.
+Only votes cast or changed after this rule is deployed count toward solution vote adjustments. Existing votes do not affect balances unless the voter changes their vote.
 
 ## Mobile integration
 
@@ -42,15 +43,15 @@ HTTP status shown.
 
 ```json
 {
-  "balance": 18,
+  "balance": 33,
   "active_color": "ocean",
   "colors": [
-    {"key": "crimson", "label": "Crimson", "hex": "#DC2626", "price": 10,
+    {"key": "crimson", "label": "Crimson", "hex": "#DC2626", "price": 25,
      "owned": false, "active": false, "affordable": true}
   ],
   "earning_rules": [
-    {"reason": "post", "label": "Published a post", "bits": 2, "cap_per_post": null},
-    {"reason": "post_upvote", "label": "Post received an upvote", "bits": 1, "cap_per_post": 8}
+    {"reason": "post", "label": "Published a post", "bits": 1, "cap_per_post": null},
+    {"reason": "post_upvote", "label": "Post received an upvote", "bits": 1, "cap_per_post": 3}
   ]
 }
 ```

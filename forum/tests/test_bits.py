@@ -9,7 +9,7 @@ from forum.services.comment_services import create_comment_service, delete_comme
 from forum.services.post_services import (
     create_post_service, delete_post_service, get_post_detail_service, like_post_service, unlike_post_service,
 )
-from forum.services.solution_services import accept_solution_service, create_solution_service, delete_solution_service
+from forum.services.solution_services import accept_solution_service, create_solution_service, delete_solution_service, vote_solution_service
 
 CONTENT = {'blocks': [{'type': 'paragraph', 'data': {'text': 'Helpful text'}}]}
 POST_DATA = {'title': 'Q', 'content': CONTENT, 'is_anonymous': False}
@@ -44,12 +44,12 @@ class BitsEarningTests(TestCase):
         return Comment.objects.get(id=result['id'])
 
     def test_contributions_award_their_authors(self):
-        self.assertEqual(bits(self.author), 2)
+        self.assertEqual(bits(self.author), 1)
         solution = self.solve()
-        self.assertEqual(bits(self.helper), 3)
-        self.assertEqual(bits(self.author), 3)
+        self.assertEqual(bits(self.helper), 0)
+        self.assertEqual(bits(self.author), 1)
         self.comment(self.author, solution)
-        self.assertEqual(bits(self.author), 4)
+        self.assertEqual(bits(self.author), 2)
 
     def test_invalid_content_earns_nothing(self):
         result = create_solution_service(self.helper, self.post.id, {'content': {'blocks': []}})
@@ -58,29 +58,23 @@ class BitsEarningTests(TestCase):
 
     def test_upvotes_count_once_per_user_and_exclude_author(self):
         like_post_service(self.author, self.post.id)
-        self.assertEqual(bits(self.author), 2)
+        self.assertEqual(bits(self.author), 1)
         like_post_service(self.helper, self.post.id)
         unlike_post_service(self.helper, self.post.id)
         like_post_service(self.helper, self.post.id)
-        self.assertEqual(bits(self.author), 3)
+        self.assertEqual(bits(self.author), 2)
 
     def test_upvote_bonus_is_capped(self):
-        for index in range(bits_services.POST_BONUS_CAPS[BitsAward.Reason.POST_UPVOTE] + 2):
+        for index in range(5):
             like_post_service(make_user(f'voter{index}'), self.post.id)
-        self.assertEqual(bits(self.author), 2 + 8)
+        self.assertEqual(bits(self.author), 4)
 
-    def test_reply_bonus_counts_each_replier_once(self):
+    def test_replies_do_not_award_the_post_author(self):
         solution = self.solve()
         self.comment(self.helper, solution)
         self.comment(self.helper, solution)
-        self.assertEqual(bits(self.author), 2 + 1)
-        self.assertEqual(bits(self.helper), 3 + 1 + 1)
-
-    def test_reply_bonus_is_capped(self):
-        solution = self.solve()
-        for index in range(6):
-            self.comment(make_user(f'replier{index}'), solution)
-        self.assertEqual(bits(self.author), 2 + 5)
+        self.assertEqual(bits(self.author), 1)
+        self.assertEqual(bits(self.helper), 2)
 
     def test_view_bonus_needs_unique_signed_in_readers(self):
         get_post_detail_service(self.author, self.post.id)
@@ -88,32 +82,58 @@ class BitsEarningTests(TestCase):
         for reader in readers[:9]:
             get_post_detail_service(reader, self.post.id)
             get_post_detail_service(reader, self.post.id)
-        self.assertEqual(bits(self.author), 2)
+        self.assertEqual(bits(self.author), 1)
         get_post_detail_service(readers[9], self.post.id)
-        self.assertEqual(bits(self.author), 3)
+        self.assertEqual(bits(self.author), 2)
         for reader in readers[10:]:
             get_post_detail_service(reader, self.post.id)
-        self.assertEqual(bits(self.author), 4)
+        self.assertEqual(bits(self.author), 3)
 
     def test_accepted_solution_bonus_follows_current_acceptance(self):
         solution = self.solve()
         accept_solution_service(self.author, solution.id)
-        self.assertEqual(bits(self.helper), 3 + 1)
+        self.assertEqual(bits(self.helper), 1)
         accept_solution_service(self.author, solution.id)
-        self.assertEqual(bits(self.helper), 3)
+        self.assertEqual(bits(self.helper), 0)
         accept_solution_service(self.author, solution.id)
-        self.assertEqual(bits(self.helper), 3 + 1)
+        self.assertEqual(bits(self.helper), 1)
 
     def test_accepting_own_solution_earns_no_bonus(self):
         solution = self.solve(self.author)
         accept_solution_service(self.author, solution.id)
-        self.assertEqual(bits(self.author), 2 + 3)
+        self.assertEqual(bits(self.author), 1)
+
+    def test_solution_vote_score_caps_and_changes_with_votes(self):
+        solution = self.solve()
+        voters = [make_user(f'solutionvoter{i}') for i in range(5)]
+        vote_solution_service(self.helper, solution.id, 'upvote')
+        self.assertEqual(bits(self.helper), 0)
+        for voter in voters:
+            vote_solution_service(voter, solution.id, 'upvote')
+        self.assertEqual(bits(self.helper), 3)
+        for voter in voters:
+            vote_solution_service(voter, solution.id, 'downvote')
+        self.assertEqual(bits(self.helper), -3)
+        vote_solution_service(voters[0], solution.id, 'upvote')
+        vote_solution_service(voters[1], solution.id, 'upvote')
+        self.assertEqual(bits(self.helper), -1)
+        delete_solution_service(self.helper, solution.id)
+        self.assertEqual(bits(self.helper), 0)
+
+    def test_solution_vote_adjustments_exclude_existing_votes(self):
+        from forum.models import SolutionUpvote
+        solution = self.solve()
+        SolutionUpvote.objects.create(solution=solution, user=self.author)
+        vote_solution_service(make_user('newvoter'), solution.id, 'upvote')
+        self.assertEqual(bits(self.helper), 1)
+        vote_solution_service(self.author, solution.id, 'downvote')
+        self.assertEqual(bits(self.helper), 0)
 
     def test_inactive_users_do_not_earn(self):
         self.author.is_active = False
         self.author.save()
         like_post_service(make_user('voter'), self.post.id)
-        self.assertEqual(bits(self.author), 2)
+        self.assertEqual(bits(self.author), 1)
 
 
 class BitsReversalTests(TestCase):
@@ -129,21 +149,21 @@ class BitsReversalTests(TestCase):
         create_comment_service(self.author, self.solution.id, {'content': CONTENT})
         delete_solution_service(self.helper, self.solution.id)
         self.assertEqual(bits(self.helper), 0)
-        self.assertEqual(bits(self.author), 2)
+        self.assertEqual(bits(self.author), 1)
 
     def test_deleting_a_comment_reverses_its_awards(self):
         comment_id = create_comment_service(self.helper, self.solution.id, {'content': CONTENT})['id']
         delete_comment_service(self.helper, comment_id)
-        self.assertEqual(bits(self.helper), 3)
+        self.assertEqual(bits(self.helper), 0)
 
-    def test_restored_reply_bonus_follows_the_new_reply(self):
-        first = create_comment_service(self.helper, self.solution.id, {'content': CONTENT})['id']
-        delete_comment_service(self.helper, first)
-        second = create_comment_service(self.helper, self.solution.id, {'content': CONTENT})['id']
-        delete_comment_service(self.helper, second)
-        self.assertEqual(bits(self.author), 2 + 1)
+    def test_old_reply_award_is_preserved_and_reversed_on_deletion(self):
+        BitsAward.objects.create(user=self.author, reason=BitsAward.Reason.POST_REPLY, amount=1,
+                                 key='legacy_reply', post=self.post, solution=self.solution)
+        self.author.userprofile.refresh_from_db()
+        self.author.userprofile.points += 1
+        self.author.userprofile.save()
         delete_solution_service(self.helper, self.solution.id)
-        self.assertEqual(bits(self.author), 2)
+        self.assertEqual(bits(self.author), 1)
 
     def test_deleting_a_post_reverses_every_award_it_produced(self):
         like_post_service(make_user('voter'), self.post.id)
@@ -160,13 +180,13 @@ class BitsReversalTests(TestCase):
         self.author.userprofile.points = 0
         self.author.userprofile.save()
         delete_post_service(self.author, self.post.id)
-        self.assertEqual(bits(self.author), -3)
+        self.assertEqual(bits(self.author), -1)
 
 
 class NameColorShopTests(TestCase):
     def setUp(self):
         self.user = make_user('shopper')
-        self.user.userprofile.points = 30
+        self.user.userprofile.points = 85
         self.user.userprofile.save()
 
     def test_purchase_spends_bits_and_equips(self):
@@ -198,11 +218,23 @@ class NameColorShopTests(TestCase):
     def test_shop_lists_balance_and_flags(self):
         bits_services.purchase_name_color_service(self.user, 'crimson')
         shop = bits_services.get_name_color_shop(self.user)
-        self.assertEqual(shop['balance'], 20)
+        self.assertEqual(shop['balance'], 60)
         crimson = next(color for color in shop['colors'] if color['key'] == 'crimson')
         gold = next(color for color in shop['colors'] if color['key'] == 'gold')
         self.assertTrue(crimson['owned'] and crimson['active'])
         self.assertFalse(gold['affordable'])
+
+    def test_plus_costs_60_bits_for_30_days(self):
+        self.user.userprofile.points = 59
+        self.user.userprofile.save()
+        self.assertEqual(bits_services.get_bits_shop(self.user)['wolfkey_plus']['price'], 60)
+        self.assertEqual(bits_services.purchase_wolfkey_plus_service(self.user)['status'], 400)
+        self.user.userprofile.points = 60
+        self.user.userprofile.save()
+        result = bits_services.purchase_wolfkey_plus_service(self.user)
+        self.assertEqual(result['balance'], 0)
+        self.assertEqual(result['wolfkey_plus']['days'], 30)
+        self.assertTrue(result['wolfkey_plus']['active'])
 
 
 class BitsLeaderboardTests(TestCase):
@@ -235,7 +267,7 @@ class BitsLeaderboardTests(TestCase):
 class BitsEndpointTests(TestCase):
     def setUp(self):
         self.user = make_user('buyer')
-        self.user.userprofile.points = 12
+        self.user.userprofile.points = 27
         self.user.userprofile.save()
 
     def test_bits_page_buys_and_equips_colors(self):
@@ -261,7 +293,7 @@ class BitsEndpointTests(TestCase):
         client = APIClient()
         client.force_authenticate(self.user)
         shop = client.get(reverse('api_bits_shop')).json()
-        self.assertEqual(shop['balance'], 12)
+        self.assertEqual(shop['balance'], 27)
         self.assertTrue(shop['earning_rules'])
         self.assertEqual(client.post(reverse('api_purchase_name_color', args=['gold'])).status_code, 400)
         result = client.post(reverse('api_purchase_name_color', args=['crimson'])).json()
