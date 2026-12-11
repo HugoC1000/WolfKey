@@ -1,8 +1,12 @@
+from datetime import datetime, time, timedelta
+from functools import lru_cache
+from zoneinfo import ZoneInfo
+
 from django.db import IntegrityError, transaction
-from django.db.models import F
+from django.db.models import F, Q, Sum
 from django.utils import timezone
 
-from forum.models import BitsAward, NameColorUnlock, Post, PostView, UserProfile
+from forum.models import BitsAward, NameColorUnlock, Post, PostView, User, UserProfile
 from forum.services.results import service_error
 
 Reason = BitsAward.Reason
@@ -14,7 +18,7 @@ BITS_FOR = {
     Reason.POST_UPVOTE: 1,
     Reason.POST_REPLY: 1,
     Reason.POST_VIEWS: 1,
-    Reason.ACCEPTED_SOLUTION: 5,
+    Reason.ACCEPTED_SOLUTION: 1,
 }
 
 POST_BONUS_CAPS = {
@@ -36,6 +40,11 @@ NAME_COLORS = {
 }
 
 LEADERBOARD_SIZE = 20
+WEEKLY_BADGE_TIERS = ((5, 'diamond'), (20, 'gold'), (50, 'silver'))
+WEEKLY_BADGE_FALLBACK = 'bronze'
+WEEKLY_RANK_TIMEZONE = ZoneInfo('America/Vancouver')
+WOLFKEY_PLUS_PRICE = 30
+WOLFKEY_PLUS_DAYS = 30
 
 
 def _grant(user, reason, key, *, post=None, solution=None, comment=None):
@@ -156,6 +165,47 @@ def get_name_color_shop(user):
     }
 
 
+def _wolfkey_plus_offer(user, balance):
+    active = user.has_wolfkey_plus
+    return {
+        'price': WOLFKEY_PLUS_PRICE,
+        'days': WOLFKEY_PLUS_DAYS,
+        'active': active,
+        'expires_at': user.wolfkey_plus_expires_at if active and not user.is_paid_user else None,
+        'affordable': balance >= WOLFKEY_PLUS_PRICE,
+    }
+
+
+def get_bits_shop(user):
+    shop = get_name_color_shop(user)
+    shop['wolfkey_plus'] = _wolfkey_plus_offer(user, shop['balance'])
+    return shop
+
+
+@transaction.atomic
+def purchase_wolfkey_plus_service(user):
+    profile = UserProfile.objects.select_for_update().select_related('user').get(user_id=user.pk)
+    account = profile.user
+    if not account.is_active:
+        return service_error('This account is inactive.', 403)
+    if account.has_wolfkey_plus:
+        return service_error('WolfKey Plus is already active on your account.', 409)
+    if profile.points < WOLFKEY_PLUS_PRICE:
+        return service_error(f'WolfKey Plus costs {WOLFKEY_PLUS_PRICE} Bits. You have {profile.points}.')
+
+    account.wolfkey_plus_expires_at = timezone.now() + timedelta(days=WOLFKEY_PLUS_DAYS)
+    User.objects.filter(pk=account.pk).update(
+        wolfkey_plus_expires_at=account.wolfkey_plus_expires_at,
+    )
+    profile.points -= WOLFKEY_PLUS_PRICE
+    profile.save(update_fields=['points', 'updated_at'])
+    return {
+        'balance': profile.points,
+        'wolfkey_plus': _wolfkey_plus_offer(account, profile.points),
+        'message': f'WolfKey Plus is active for {WOLFKEY_PLUS_DAYS} days.',
+    }
+
+
 def purchase_name_color_service(user, color_key):
     color = NAME_COLORS.get(color_key)
     if color is None:
@@ -198,10 +248,100 @@ def get_earning_rules():
     ]
 
 
+def _week_start(now):
+    local_date = now.astimezone(WEEKLY_RANK_TIMEZONE).date()
+    return local_date - timedelta(days=local_date.weekday())
+
+
+def get_weekly_rank_guide():
+    guide = []
+    first_rank = 1
+    for cutoff, tier in WEEKLY_BADGE_TIERS:
+        ranks = f'Top {cutoff}' if first_rank == 1 else f'{first_rank}–{cutoff}'
+        guide.append({'tier': tier, 'ranks': ranks})
+        first_rank = cutoff + 1
+    guide.append({'tier': WEEKLY_BADGE_FALLBACK, 'ranks': 'All other earners'})
+    return guide
+
+
+def _weekly_scores(monday):
+    start = datetime.combine(monday, time.min, tzinfo=WEEKLY_RANK_TIMEZONE)
+    end = start + timedelta(days=7)
+    return (
+        BitsAward.objects.filter(
+            created_at__gte=start, created_at__lt=end,
+            reversed_at__isnull=True, user__is_active=True,
+        )
+        .values('user_id')
+        .annotate(bits=Sum('amount'))
+        .filter(bits__gt=0)
+        .order_by('-bits', 'user_id')
+    )
+
+
+@lru_cache(maxsize=4)
+def _weekly_standings(monday, minute_bucket):
+    # Reuse the same scores for the leaderboard and badges on author names.
+    scores = list(_weekly_scores(monday))
+    badges = {
+        row['user_id']: next(
+            (tier for cutoff, tier in WEEKLY_BADGE_TIERS if rank <= cutoff), WEEKLY_BADGE_FALLBACK,
+        )
+        for rank, row in enumerate(scores, start=1)
+    }
+    return scores, badges
+
+
+def _current_weekly_standings():
+    now = timezone.now()
+    return _weekly_standings(_week_start(now), int(now.timestamp()) // 60)
+
+
+def get_weekly_rank_badge(user_id):
+    if user_id is None:
+        return None
+    _, badges = _current_weekly_standings()
+    return badges.get(user_id)
+
+
+def get_weekly_bits_leaderboard():
+    ranked_cutoff = WEEKLY_BADGE_TIERS[-1][0]
+    scores, _ = _current_weekly_standings()
+    scores = scores[:ranked_cutoff]
+    profiles = {
+        profile.user_id: profile
+        for profile in UserProfile.objects.select_related('user').filter(
+            user_id__in=[row['user_id'] for row in scores],
+        )
+    }
+    return [
+        {
+            'rank': rank,
+            'bits': row['bits'],
+            'user': profiles[row['user_id']].user,
+            'name_color': name_color_hex(profiles[row['user_id']]),
+        }
+        for rank, row in enumerate(scores, start=1)
+        if row['user_id'] in profiles
+    ]
+
+
+def _ranked_bits_profiles():
+    return UserProfile.objects.filter(user__is_active=True, points__gt=0)
+
+
+def get_bits_rank(user, profile):
+    if not user.is_active or profile is None or profile.points <= 0:
+        return None
+    return _ranked_bits_profiles().filter(
+        Q(points__gt=profile.points)
+        | Q(points=profile.points, user_id__lt=user.pk)
+    ).count() + 1
+
+
 def get_bits_leaderboard():
     profiles = (
-        UserProfile.objects
-        .filter(user__is_active=True, points__gt=0)
+        _ranked_bits_profiles()
         .select_related('user')
         .order_by('-points', 'user_id')[:LEADERBOARD_SIZE]
     )

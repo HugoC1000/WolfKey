@@ -184,7 +184,9 @@ def api_verify_token(request):
                     'username': user.username,
                     'school_email': user.school_email,
                     'is_community_account': user.is_community_account,
-                    'is_paid_user': user.is_paid_user,
+                    'is_paid_user': user.has_wolfkey_plus,
+                    'name_color': user.equipped_name_color,
+                    'weekly_rank_badge': user.weekly_rank_badge,
                     'profile': {
                         'is_moderator': profile.is_moderator,
                         'points': profile.points,

@@ -158,6 +158,7 @@ class MentionAutocomplete {
             name.className = 'mention-dropdown-name';
             name.textContent = item.type === 'user' ? item.full_name || item.username
                 : item.type === 'course' ? item.name : '@everyone';
+            if (item.type === 'user') name.style.color = item.name_color || '';
             info.appendChild(name);
             const detail = document.createElement('span');
             detail.className = 'mention-dropdown-username';

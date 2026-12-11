@@ -511,6 +511,8 @@ def search_mentions(user, query: str, limit: int = 5, trigger: str = '') -> Dict
                     'first_name': u.first_name,
                     'last_name': u.last_name,
                     'full_name': u.get_full_name() or u.username,
+                    'name_color': u.equipped_name_color,
+                    'weekly_rank_badge': u.weekly_rank_badge,
                     'profile_picture_url': _mention_profile_picture_url(u),
                     'fallback_profile_picture_url': f'{settings.MEDIA_URL}profile_pictures/default.png',
                     'type': 'user'

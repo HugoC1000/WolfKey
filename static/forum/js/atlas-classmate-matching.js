@@ -13,6 +13,7 @@ export function applyClassmateMatches(schedules, selectedPeople, schedulesByUser
             classmates.push({
                 id: user.id,
                 full_name: user.full_name || user.username,
+                name_color: user.name_color,
                 profile_picture_url: user.profile_picture_url,
             });
             classmatesByCourseAndBlock.set(key, classmates);

@@ -16,7 +16,7 @@
                         <div class="card-body" style="flex:1;">
                             <h5 class="mb-1">{{ notification.message }}</h5>
                             <small>{{ notification.created_at|smart_timesince }}</small>
-                            <p class="mb-1">From: {{ notification.sender.username }}</p>
+                            <p class="mb-1">From: <span{% if notification.sender.equipped_name_color %} style="color: {{ notification.sender.equipped_name_color }};"{% endif %}>{{ notification.sender.username }}</span></p>
                         </div>
                         {% if not notification.is_read %}
                             <span class="mark-read-btn" title="Mark as read" data-notification-id="{{ notification.id }}" style="z-index:2; pointer-events:auto; position:relative; cursor:pointer; display:inline-flex; align-items:center;">

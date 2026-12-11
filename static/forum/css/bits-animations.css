@@ -1,0 +1,11 @@
+@keyframes bits-hop {
+    20% { transform: scale(1.08, 0.92); }
+    50% { transform: translateY(-6px) rotate(-5deg); }
+    80% { transform: scale(1.04, 0.96); }
+}
+
+@keyframes bits-float {
+    0% { opacity: 0; transform: translateY(4px); }
+    18%, 70% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-12px); }
+}

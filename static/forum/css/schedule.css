@@ -11,16 +11,14 @@
 }
 
 /* Schedule Lists */
-#today-schedule .list-group-item,
-#tomorrow-schedule .list-group-item {
+#daily-schedule .list-group-item {
   background-color: #F4F8FB;
   border-radius: 12px;
   margin-bottom: 5px;
   border-width: 0px;
 }
 
-#today-schedule,
-#tomorrow-schedule {
+#daily-schedule {
   background-color: transparent !important;
   box-shadow: none !important;
 }

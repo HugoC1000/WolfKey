@@ -33,7 +33,10 @@
     
                         <!-- User Info -->
                         <div class="flex-grow-1">
-                            <h5 class="card-title mb-1">{{ user.get_full_name }}</h5>
+                            <h5 class="card-title mb-1">
+                                <span{% if user.equipped_name_color %} style="color: {{ user.equipped_name_color }};"{% endif %}>{{ user.get_full_name }}</span>
+                                {% include 'forum/components/verified_badge.html' with account=user only %}
+                            </h5>
                             <p class="card-text text-muted mb-2">{{ user.userprofile.bio|default:"No bio available." }}</p>
                             <p class="card-text mb-2">
                                 <strong>Bits:</strong> {{ user.userprofile.points }}
@@ -46,6 +49,7 @@
                                         data-user-id="{{ user.id }}"
                                         data-username="{{ user.username }}"
                                         data-full-name="{{ user.get_full_name }}"
+                                        data-name-color="{{ user.equipped_name_color|default_if_none:"" }}"
                                         data-school-email="{{ user.school_email }}"
                                         data-profile-picture="{{ user.userprofile.profile_picture.url }}">
                                     Compare Schedules
@@ -92,6 +96,7 @@
                     id: parseInt(this.dataset.userId),
                     username: this.dataset.username,
                     full_name: this.dataset.fullName,
+                    name_color: this.dataset.nameColor,
                     school_email: this.dataset.schoolEmail,
                     profile_picture_url: this.dataset.profilePicture
                 };

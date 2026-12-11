@@ -4,8 +4,14 @@
 {% load static %}
     <link rel="stylesheet" href="{% static 'forum/css/post-card.css' %}">
     <script src="{% static 'forum/js/post-card.js' %}" defer></script>
-    <link rel="stylesheet" href="{% static 'forum/css/schedule.css' %}">
-    <script src="{% static 'forum/js/schedule.js' %}?v=schedule-timezone-fixes-1" defer></script>
+    <link rel="stylesheet" href="{% static 'forum/css/schedule.css' %}?v=daily-schedule">
+    <script src="{% static 'forum/js/schedule.js' %}?v=daily-schedule" defer></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.2.10/swiper-bundle.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11.2.10/swiper-bundle.min.js" defer></script>
+    <link rel="stylesheet" href="{% static 'forum/css/bits-animations.css' %}">
+    <link rel="stylesheet" href="{% static 'forum/css/card-carousel.css' %}?v=shared-animations">
+    <script src="{% static 'forum/js/card-carousel.js' %}" defer></script>
+    <script src="{% static 'forum/js/bits.js' %}" defer></script>
     <style>
         .home-schedule-cta {
             display: inline-flex;
@@ -41,79 +47,101 @@
         </div>
     {% endif %}
 
-    <!-- Schedule-->
-    <div class="row" style="margin-bottom: 3rem;">
-        <div class="col-12">
-            <div class="d-flex flex-wrap gap-4 align-items-start">
-                <!-- Today's Schedule -->
-                <div class="flex-fill">
-                    <div class="card">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <h3 style="font-size: 1.5rem;">Today's Schedule</h3>
-                            <span class="text-muted" id="current-date">
-                                {{ current_date }}
-                            </span>
-                        </div>
-                        <div class="d-flex gap-2 mb-2 justify-content-end flex-wrap" id="today-badges">
-                        </div>
-                        <ul class="list-group shadow-sm rounded" id="today-schedule">
-                            <li class="list-group-item"><div class="spinner-border spinner-border-sm me-2" role="status"></div>Loading schedule...</li>
-                        </ul>
+    <section id="home-carousel" class="card-carousel mb-4" aria-label="Your school overview">
+        <div class="card-carousel-stage">
+            <article id="home-break" class="card home-overview-card text-center">
+                <h2>Days to break</h2>
+                <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 1rem;">September 8, 2026</p>
+                <div class="d-flex justify-content-center gap-3" id="countdown-display">
+                    <div class="countdown-unit">
+                        <span class="countdown-number" id="cd-days">--</span>
+                        <span class="countdown-label">Days</span>
+                    </div>
+                    <div class="countdown-unit">
+                        <span class="countdown-number" id="cd-hours">--</span>
+                        <span class="countdown-label">Hours</span>
+                    </div>
+                    <div class="countdown-unit">
+                        <span class="countdown-number" id="cd-minutes">--</span>
+                        <span class="countdown-label">Mins</span>
+                    </div>
+                    <div class="countdown-unit">
+                        <span class="countdown-number" id="cd-seconds">--</span>
+                        <span class="countdown-label">Secs</span>
                     </div>
                 </div>
-
-                <!-- Tomorrow's Schedule -->
-                <div class="flex-fill">
-                    <div class="card">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <h3 style="font-size: 1.5rem;" id="schedule-title">{{ schedule_title }}</h3>
-                            <div class="d-flex align-items-center gap-2">
-                                <button id="prev-day" class="btn btn-sm btn-outline-secondary" title="Previous day">
-                                    <i class="fas fa-chevron-left"></i>
-                                </button>
-                                <input type="date" id="schedule-date-picker" class="form-control form-control-sm" style="max-width: 150px;" value="{{ tomorrow_iso }}" data-tomorrow="{{ tomorrow_iso }}" data-today="{{ today_iso }}">
-                                <button id="next-day" class="btn btn-sm btn-outline-secondary" title="Next day">
-                                    <i class="fas fa-chevron-right"></i>
-                                </button>
-                            </div>
+                <p id="cd-done-msg" style="display:none; font-size: 1.1rem; font-weight: 600; color: #2ecc71;">School's back! 🎒</p>
+            </article>
+            <article id="home-bits" class="card home-overview-card" data-user-id="{{ user.pk }}" data-balance="{{ user.userprofile.points }}">
+                <div class="home-bits-columns">
+                    <section class="home-bits-summary text-center">
+                        <h2>Bits</h2>
+                        <img src="{% static 'forum/images/bits.png' %}" alt="" class="home-bits-icon mx-auto">
+                        <div class="home-bits-total">
+                            <i class="bi bi-caret-up-fill home-bits-triangle" aria-hidden="true"></i>
+                            <div class="home-stat">{{ user.userprofile.points }}</div>
+                            <span class="bits-delta" aria-label="New bits earned"></span>
                         </div>
-                        <div class="d-flex gap-2 mb-2 justify-content-end flex-wrap" id="schedule-badges">
+                        <p class="text-muted">Earn bits by helping others.</p>
+                        <a href="{% url 'bits' %}" class="btn btn-primary align-self-center">Spend your bits</a>
+                    </section>
+                    <section class="home-bits-leaderboard" aria-label="Bits leaderboard">
+                        <h2>Leaderboard</h2>
+                        <ol class="list-group list-group-flush">
+                            {% for leader in bits_leaders %}
+                            <li class="list-group-item">
+                                <span class="home-bits-rank{% if leader.rank == 1 %} is-gold{% elif leader.rank == 2 %} is-silver{% elif leader.rank == 3 %} is-bronze{% endif %}">{{ leader.rank }}</span>
+                                <a href="{% url 'profile' leader.user.username %}" class="home-bits-leader-link text-truncate"{% if leader.name_color %} style="color: {{ leader.name_color }};"{% endif %}>
+                                    {% if leader.user.userprofile.profile_picture %}
+                                    <img class="home-bits-avatar" src="{{ leader.user.userprofile.profile_picture.url }}" alt="">
+                                    {% else %}
+                                    <img class="home-bits-avatar" src="{{ MEDIA_URL }}profile_pictures/default.png" alt="">
+                                    {% endif %}
+                                    <span class="text-truncate">{{ leader.user.get_full_name }}</span>
+                                    {% if leader.user.has_wolfkey_plus %}<img class="home-bits-plus" src="{% static 'forum/images/verified-badge-compact.png' %}" alt="WolfKey Plus" title="WolfKey Plus">{% endif %}
+                                    {% include 'forum/components/weekly_rank_badge.html' with account=leader.user only %}
+                                </a>
+                                <span class="home-bits-score">{{ leader.bits }} <img src="{% static 'forum/images/bits.png' %}" alt="" class="bits-icon-sm"></span>
+                            </li>
+                            {% empty %}
+                            <li class="list-group-item text-muted">No Bits earned yet.</li>
+                            {% endfor %}
+                        </ol>
+                        <div class="home-bits-your-rank">
+                            <span>{% if bits_rank %}#{{ bits_rank }}{% else %}Unranked{% endif %}</span>
+                            <span>Your rank</span>
+                            <strong>{{ user.userprofile.points }} <img src="{% static 'forum/images/bits.png' %}" alt="" class="bits-icon-sm"></strong>
                         </div>
-                        <ul class="list-group shadow-sm rounded" id="tomorrow-schedule">
-                            <li class="list-group-item"><div class="spinner-border spinner-border-sm me-2" role="status"></div>Loading schedule...</li>
-                        </ul>
-                    </div>
+                    </section>
                 </div>
-
-                <!-- Countdown-->
-                <div class="flex-fill d-none d-md-block" style="max-width: 340px;">
-                    <div class="card text-center" id="school-countdown-card">
-                        <h3 style="font-size: 1.5rem; margin-bottom: 0.25rem;">School Starts In</h3>
-                        <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 1rem;">September 8, 2026</p>
-                        <div class="d-flex justify-content-center gap-3" id="countdown-display">
-                            <div class="countdown-unit">
-                                <span class="countdown-number" id="cd-days">--</span>
-                                <span class="countdown-label">Days</span>
-                            </div>
-                            <div class="countdown-unit">
-                                <span class="countdown-number" id="cd-hours">--</span>
-                                <span class="countdown-label">Hours</span>
-                            </div>
-                            <div class="countdown-unit">
-                                <span class="countdown-number" id="cd-minutes">--</span>
-                                <span class="countdown-label">Mins</span>
-                            </div>
-                            <div class="countdown-unit">
-                                <span class="countdown-number" id="cd-seconds">--</span>
-                                <span class="countdown-label">Secs</span>
-                            </div>
-                        </div>
-                        <p id="cd-done-msg" style="display:none; font-size: 1.1rem; font-weight: 600; color: #2ecc71;">School's back! 🎒</p>
-                    </div>
+            </article>
+            <article id="home-today" class="card home-overview-card">
+                <h2 id="schedule-title">Today's Schedule</h2>
+                <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
+                    <button id="prev-day" class="btn btn-sm btn-outline-secondary" aria-label="Previous day"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+                    <input type="date" id="schedule-date-picker" aria-label="Schedule date" class="form-control form-control-sm" value="{{ today_iso }}" data-tomorrow="{{ tomorrow_iso }}" data-tomorrow-title="{{ schedule_title }}" style="max-width: 160px;">
+                    <button id="jump-to-today" class="btn btn-sm btn-outline-primary" type="button">Today</button>
+                    <button id="next-day" class="btn btn-sm btn-outline-secondary" aria-label="Next day"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
                 </div>
-            </div>
+                <div class="d-flex gap-2 mb-2 flex-wrap" id="schedule-badges"></div>
+                <ul class="list-group" id="daily-schedule">
+                    <li class="list-group-item">Loading schedule…</li>
+                </ul>
+            </article>
+            <article id="home-week" class="card home-overview-card">
+                <h2>This week's schedule</h2>
+                <div class="home-week-grid">
+                    {% for day in week_dates %}
+                    <section class="home-week-day">
+                        <h3>{{ day|date:"D, M j" }}</h3>
+                        <div data-week-badges="{{ day|date:'Y-m-d' }}" class="d-flex flex-wrap gap-1 mb-1"></div>
+                        <ul class="list-group" data-week-date="{{ day|date:'Y-m-d' }}"><li class="list-group-item">Loading…</li></ul>
+                    </section>
+                    {% endfor %}
+                </div>
+            </article>
         </div>
-    </div>
+    </section>
 
     <!-- Display the posts -->
     <div class="row" id="post-list">
@@ -139,6 +167,12 @@
 {% block scripts %}
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        createCardCarousel({
+            root: document.getElementById('home-carousel'),
+            cards: ['home-break', 'home-bits', 'home-today', 'home-week'].map(id => document.getElementById(id)),
+            initialIndex: 2
+        });
+
         // Create animation observer function to reuse for new posts
         function createAnimationObserver() {
             return new IntersectionObserver((entries, observer) => {

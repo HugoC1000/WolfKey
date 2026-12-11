@@ -1,6 +1,5 @@
 from django.shortcuts import render, redirect
 from forum.services.search_services import search_posts, search_users
-from forum.serializers import UserSummarySerializer
 
 def search_results_new_page(request):
     query = request.GET.get('q', '')
@@ -10,13 +9,10 @@ def search_results_new_page(request):
 
         posts = list(posts_queryset)
         
-        users_data = UserSummarySerializer(users_queryset, many=True, context={'request': request}).data
-        
         context = {
             'analytics_profile_search': bool(query.strip()),
             'posts': posts,
             'users': users_queryset,
-            'users_data': users_data,
             'query': query
         }
         
@@ -26,6 +22,7 @@ def search_results_new_page(request):
                 'id': request.user.id,
                 'username': request.user.username,
                 'full_name': request.user.get_full_name(),
+                'name_color': request.user.equipped_name_color,
                 'school_email': getattr(request.user, 'school_email', ''),
                 'profile_picture_url': request.user.userprofile.profile_picture.url if request.user.userprofile.profile_picture else None,
             }

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
@@ -97,11 +98,11 @@ class BitsEarningTests(TestCase):
     def test_accepted_solution_bonus_follows_current_acceptance(self):
         solution = self.solve()
         accept_solution_service(self.author, solution.id)
-        self.assertEqual(bits(self.helper), 3 + 5)
+        self.assertEqual(bits(self.helper), 3 + 1)
         accept_solution_service(self.author, solution.id)
         self.assertEqual(bits(self.helper), 3)
         accept_solution_service(self.author, solution.id)
-        self.assertEqual(bits(self.helper), 3 + 5)
+        self.assertEqual(bits(self.helper), 3 + 1)
 
     def test_accepting_own_solution_earns_no_bonus(self):
         solution = self.solve(self.author)
@@ -219,13 +220,16 @@ class BitsLeaderboardTests(TestCase):
         board = bits_services.get_bits_leaderboard()
         self.assertEqual([(row['rank'], row['user'], row['bits']) for row in board], [(1, users[2], 8), (2, users[0], 5)])
 
-    def test_bits_page_handles_leaders_without_a_picture(self):
+    def test_bits_and_home_handle_leaders_without_a_picture(self):
         leader = make_user('pictureless')
         leader.userprofile.points = 5
         leader.userprofile.profile_picture = None
         leader.userprofile.save()
         self.client.force_login(make_user('viewer'))
         self.assertEqual(self.client.get(reverse('bits')).status_code, 200)
+        home = self.client.get(reverse('for_you'))
+        self.assertContains(home, 'Unranked')
+        self.assertContains(home, f'home-bits-avatar" src="{settings.MEDIA_URL}profile_pictures/default.png"')
 
 
 class BitsEndpointTests(TestCase):
@@ -238,6 +242,8 @@ class BitsEndpointTests(TestCase):
         self.client.force_login(self.user)
         page = self.client.get(reverse('bits'))
         self.assertContains(page, 'Crimson')
+        self.assertContains(page, 'diamondRank-small.png')
+        self.assertContains(page, 'All other earners')
         self.client.post(reverse('purchase_name_color', args=['crimson']))
         self.assertEqual(bits(self.user), 2)
         self.client.post(reverse('equip_name_color'), {'color': ''})
@@ -261,18 +267,43 @@ class BitsEndpointTests(TestCase):
         result = client.post(reverse('api_purchase_name_color', args=['crimson'])).json()
         self.assertEqual(result['balance'], 2)
         self.assertEqual(client.post(reverse('api_equip_name_color'), {'color': 'gold'}, format='json').status_code, 403)
-        board = client.get(reverse('api_bits_leaderboard')).json()['leaderboard']
+        leaderboard = client.get(reverse('api_bits_leaderboard')).json()
+        self.assertEqual(leaderboard['current_rank'], 1)
+        board = leaderboard['leaderboard']
         self.assertEqual(board[0]['user']['username'], self.user.username)
         self.assertEqual(board[0]['name_color'], '#DC2626')
         profile = client.get(reverse('api_get_current_profile')).json()
         self.assertEqual(profile['userprofile']['name_color'], '#DC2626')
 
-    def test_leaderboard_api_query_count_does_not_grow_with_rows(self):
-        for index in range(5):
-            user = make_user(f'leader{index}')
-            user.userprofile.points = index + 1
-            user.userprofile.save()
+    def test_leaderboard_does_not_rank_nonpositive_balances(self):
         client = APIClient()
         client.force_authenticate(self.user)
-        with self.assertNumQueries(1):
-            client.get(reverse('api_bits_leaderboard'))
+        for balance in (0, -1):
+            with self.subTest(balance=balance):
+                self.user.userprofile.points = balance
+                self.user.userprofile.save(update_fields=['points'])
+                leaderboard = client.get(reverse('api_bits_leaderboard')).json()
+                self.assertEqual(leaderboard['current_bits'], balance)
+                self.assertIsNone(leaderboard['current_rank'])
+                self.assertEqual(leaderboard['leaderboard'], [])
+
+    def test_leaderboard_api_query_count_does_not_grow_with_rows(self):
+        client = APIClient()
+        client.force_authenticate(self.user)
+        url = reverse('api_bits_leaderboard')
+        bits_services._grant(self.user, BitsAward.Reason.POST, 'leaderboard:buyer')
+        bits(self.user)
+        self.addCleanup(bits_services._weekly_standings.cache_clear)
+
+        bits_services._weekly_standings.cache_clear()
+        with self.assertNumQueries(4):
+            single = client.get(url).json()
+        self.assertEqual(len(single['weekly_leaderboard']), 1)
+
+        for index in range(5):
+            user = make_user(f'leader{index}')
+            bits_services._grant(user, BitsAward.Reason.POST, f'leaderboard:{index}')
+        bits_services._weekly_standings.cache_clear()
+        with self.assertNumQueries(4):
+            multiple = client.get(url).json()
+        self.assertEqual(len(multiple['weekly_leaderboard']), 6)

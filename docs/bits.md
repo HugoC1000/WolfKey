@@ -7,6 +7,22 @@ All rates, caps, shop colors and prices live at the top of
 `forum/services/bits_services.py`. The earning rules are listed on `/bits/` and
 returned by `GET /api/bits/`, so clients never hard-code them.
 
+## Earning rules
+
+| Action | Bits | Limits and conditions |
+|---|---:|---|
+| Publish a post | 2 | One award per post. |
+| Submit a solution | 3 | One award per solution. |
+| Write a comment | 1 | One award per comment. |
+| Post receives an upvote | 1 | Up to 8 per post, from other users. |
+| Post receives a reply | 1 | Up to 5 per post, from distinct other users. |
+| Post reaches unique readers | 1 | One per 10 unique signed-in readers, up to 2 per post. The author does not count. |
+| Solution is accepted | 1 | The solution author must be someone other than the post author. |
+
+Awards can be reversed when related content is removed or the accepted solution
+changes. Existing award amounts are retained, including when a reversed award
+is restored. The accepted-solution rate of 1 applies to newly created awards.
+
 ## Mobile integration
 
 All endpoints use token auth (`Authorization: Token <key>`), the same as the

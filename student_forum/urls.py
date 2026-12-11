@@ -238,8 +238,9 @@ from forum.api.bits import (
     bits_leaderboard_api,
     purchase_name_color_api,
     equip_name_color_api,
+    purchase_wolfkey_plus_api,
 )
-from forum.views.bits_views import bits_page, purchase_name_color, equip_name_color
+from forum.views.bits_views import bits_page, purchase_name_color, equip_name_color, purchase_wolfkey_plus
 from forum.api.schedule_import import apply_schedule_import, preview_schedule_import
 from forum.api.community import (
     community_accounts_api,
@@ -328,9 +329,11 @@ urlpatterns = [
 
     # Bits URLs
     path('bits/', bits_page, name='bits'),
+    path('bits/plus/purchase/', purchase_wolfkey_plus, name='purchase_wolfkey_plus'),
     path('bits/colors/equip/', equip_name_color, name='equip_name_color'),
     path('bits/colors/<str:color_key>/purchase/', purchase_name_color, name='purchase_name_color'),
     path('api/bits/', bits_shop_api, name='api_bits_shop'),
+    path('api/bits/plus/purchase/', purchase_wolfkey_plus_api, name='api_purchase_wolfkey_plus'),
     path('api/bits/leaderboard/', bits_leaderboard_api, name='api_bits_leaderboard'),
     path('api/bits/colors/equip/', equip_name_color_api, name='api_equip_name_color'),
     path('api/bits/colors/<str:color_key>/purchase/', purchase_name_color_api, name='api_purchase_name_color'),

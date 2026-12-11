@@ -1,0 +1,301 @@
+.home-overview-card {
+    margin-bottom: 1rem;
+    min-height: 360px;
+}
+
+.home-overview-card h2 {
+    font-size: 1.4rem;
+    text-align: center;
+    margin: .5rem 0 0.5rem;
+}
+
+.home-stat {
+    font-size: 4rem;
+    font-weight: 700;
+    margin: auto 0 .5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.home-bits-icon {
+    width: 72px;
+    height: 72px;
+}
+
+.home-bits-columns {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    gap: 1rem;
+    height: 100%;
+}
+
+.home-bits-summary,
+.home-bits-leaderboard {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.home-bits-leaderboard h2 {
+    margin: .5rem 0 .65rem;
+}
+
+.home-bits-leaderboard .list-group {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.home-bits-leaderboard .list-group-item {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .4rem;
+    padding: .45rem .5rem;
+    font-size: .82rem;
+}
+
+.home-bits-rank {
+    color: #6c757d;
+    font-weight: 600;
+}
+
+.home-bits-rank.is-gold { color: #d4a017; }
+.home-bits-rank.is-silver { color: #8a929b; }
+.home-bits-rank.is-bronze { color: #b87333; }
+
+.home-bits-leader-link {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.home-bits-leader-link:hover {
+    text-decoration: underline;
+}
+
+.home-bits-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex: 0 0 24px;
+}
+
+.home-bits-plus {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    flex: 0 0 16px;
+}
+
+.home-bits-score {
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.home-bits-score img,
+.home-bits-your-rank img {
+    width: 1em;
+    height: 1em;
+    vertical-align: -.15em;
+}
+
+.home-bits-your-rank {
+    margin-top: auto;
+    padding: .65rem .5rem 0;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: .5rem;
+    border-top: 1px solid #dee2e6;
+}
+
+.home-bits-your-rank > span:first-child {
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.home-bits-your-rank strong {
+    white-space: nowrap;
+}
+
+.home-bits-total {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+}
+
+.home-bits-total .home-stat {
+    font-size: clamp(1.7rem, 5vw, 4rem);
+}
+
+.home-bits-triangle {
+    color: #00a592;
+    justify-self: end;
+    font-size: clamp(1.1rem, 4vw, 2.75rem);
+    line-height: 1;
+    margin: 0 .25rem .5rem 0;
+    opacity: 0;
+}
+
+.swiper-slide-active .home-bits-triangle {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .swiper-slide-active .home-bits-triangle {
+        animation: bits-triangle-fade 280ms ease-out;
+    }
+}
+
+@keyframes bits-triangle-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+#home-bits .bits-delta {
+    position: absolute;
+    left: calc(50% + 2.4rem);
+    top: .45rem;
+    border-radius: .4rem;
+    padding: .2rem .45rem;
+    background: #dcfce7;
+    color: #16a34a;
+    font-weight: 600;
+    font-size: 1.1rem;
+    line-height: 1.4;
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .swiper-slide-active #home-bits.balance-changed .bits-delta {
+        animation: bits-float 1.5s ease-out 1100ms;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .swiper-slide-active .home-bits-icon {
+        transform-origin: center bottom;
+        animation: bits-hop 460ms ease-out;
+    }
+}
+
+.card-carousel.is-ready .card-carousel-stage {
+    max-width: 1500px;
+    height: 390px;
+    margin-inline: auto;
+    padding: 14px 0 24px;
+    overflow: hidden;
+}
+
+/* Keep the 3D wrapper from intercepting taps on recessed slides in Firefox. */
+.card-carousel.is-ready .swiper-wrapper {
+    pointer-events: none;
+}
+
+.card-carousel.is-ready .swiper-slide {
+    pointer-events: auto;
+    width: min(60%, 700px);
+    height: 350px;
+    cursor: pointer;
+}
+
+.card-carousel.is-ready .home-overview-card {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0.5rem;
+    transform: none;
+}
+
+.card-carousel.is-ready .swiper-slide-active .home-overview-card {
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .2);
+}
+
+/* Send preview taps to the slide, including taps over inert form controls. */
+.card-carousel.is-ready .swiper-slide:not(.swiper-slide-active) .home-overview-card {
+    pointer-events: none;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
+}
+
+.card-carousel.is-ready .swiper-slide-active {
+    cursor: auto;
+}
+
+/* Swiper adds shadows alongside the card, above its shared card z-index. */
+.card-carousel .swiper-slide-shadow-left,
+.card-carousel .swiper-slide-shadow-right {
+    z-index: 2;
+    border-radius: 12px;
+    pointer-events: none;
+}
+
+.card-carousel-controls {
+    display: flex;
+    gap: .75rem;
+    justify-content: center;
+    align-items: center;
+}
+
+#jump-to-today {
+    border-radius: 999px;
+}
+
+.home-week-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(110px, 1fr));
+    gap: .5rem;
+    overflow-x: auto;
+}
+
+.home-week-day h3 {
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+.home-week-day .list-group-item {
+    padding: .3rem .4rem;
+    font-size: .7rem;
+    background-color: #F4F8FB;
+}
+
+.home-week-day .list-group-item p {
+    margin-bottom: .1rem !important;
+}
+
+.home-week-day .list-group-item .d-flex {
+    gap: .1rem;
+    flex-direction: column;
+    align-items: start !important;
+}
+
+@media (max-width: 600px) {
+    .card-carousel.is-ready .swiper-slide {
+        width: 76%;
+    }
+    .card-carousel.is-ready .home-overview-card {
+        padding: .85rem;
+    }
+    .home-bits-columns {
+        grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+        gap: .55rem;
+    }
+    .home-bits-leaderboard .list-group-item {
+        gap: .2rem;
+        padding: .35rem .25rem;
+        font-size: .7rem;
+    }
+    .card-carousel-controls {
+        gap: .4rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card-carousel.is-ready .home-overview-card {
+        transition: none;
+    }
+}
