@@ -99,8 +99,8 @@
                                     {% endif %}
                                     <span class="text-truncate">{{ leader.user.get_full_name }}</span>
                                     {% if leader.user.has_wolfkey_plus %}<img class="home-bits-plus" src="{% static 'forum/images/verified-badge-compact.png' %}" alt="WolfKey Plus" title="WolfKey Plus">{% endif %}
-                                    {% include 'forum/components/weekly_rank_badge.html' with account=leader.user only %}
                                 </a>
+                                {% include 'forum/components/weekly_rank_badge.html' with account=leader.user only %}
                                 <span class="home-bits-score">{{ leader.bits }} <img src="{% static 'forum/images/bits.png' %}" alt="" class="bits-icon-sm"></span>
                             </li>
                             {% empty %}
